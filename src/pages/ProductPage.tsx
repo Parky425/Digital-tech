@@ -4,6 +4,7 @@ import { GitCompareArrows, Heart, ShoppingCart, Star, ShieldCheck, Box } from 'l
 import { useStore, configurationPrice, getDefaultConfiguration } from '../context/StoreContext'
 import type { SelectedConfiguration } from '../types'
 import { ProductCard } from '../components/ProductCard'
+import { categoryPlaceholder } from '../utils/productImage'
 
 export default function ProductPage() {
   const { id } = useParams()
@@ -58,7 +59,7 @@ export default function ProductPage() {
     <div className="container product-page">
       <nav className="breadcrumbs"><Link to="/">Главная</Link><span>/</span><Link to="/catalog">Каталог</Link><span>/</span><b>{product.title}</b></nav>
       <div className="product-detail-grid">
-        <div className="product-gallery"><img src={product.image} alt={product.title} onError={(event) => { event.currentTarget.src = 'https://placehold.co/800x800/f1f5ff/3157d5?text=DIGITALTECH' }} /></div>
+        <div className="product-gallery"><img src={product.image} alt={product.title} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = categoryPlaceholder(product.category) }} /></div>
         <div className="product-detail">
           <span className="product-brand">{product.brand}</span>
           <h1>{product.title}</h1>

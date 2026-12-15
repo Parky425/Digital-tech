@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { ShoppingCart, GitCompareArrows, PackageCheck, Search, Menu, X, Heart } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useStore } from '../context/StoreContext'
+import { categoryPlaceholder } from '../utils/productImage'
 
 export function Layout() {
   const { cart, compare, favorites, toast, products } = useStore()
@@ -48,7 +49,7 @@ export function Layout() {
               <div className="search-suggestions">
                 {suggestions.map((product) => (
                   <button type="button" key={product.id} onClick={() => { setSuggestionsOpen(false); navigate(`/product/${product.id}`) }}>
-                    <img src={product.image} alt="" onError={(event) => { event.currentTarget.src = 'https://placehold.co/80x80/f1f5ff/3157d5?text=DT' }} />
+                    <img src={product.image} alt="" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = categoryPlaceholder(product.category) }} />
                     <span><b>{product.title}</b><small>{product.brand} · {product.price.toLocaleString('ru-RU')} ₽</small></span>
                   </button>
                 ))}

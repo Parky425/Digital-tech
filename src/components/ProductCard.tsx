@@ -2,32 +2,38 @@ import { GitCompareArrows, Heart, ShoppingCart, Star } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useStore, getDefaultConfiguration, configurationPrice } from '../context/StoreContext'
 import type { Product } from '../types'
+import { categoryPlaceholder } from '../utils/productImage'
 
 export function ProductCard({ product }: { product: Product }) {
   const { addToCart, addToCompare, favorites, toggleFavorite } = useStore()
   const isFavorite = favorites.includes(product.id)
   const discount = product.oldPrice ? Math.round((1 - product.price / product.oldPrice) * 100) : 0
   const imageFallback = (event: React.SyntheticEvent<HTMLImageElement>) => {
-    event.currentTarget.src = 'https://placehold.co/600x600/f1f5ff/3157d5?text=DIGITALTECH'
+    event.currentTarget.onerror = null
+    event.currentTarget.src = categoryPlaceholder(product.category)
   }
 
   return (
     <article className="product-card">
       <div className="product-image-wrap">
-        <div className="product-badges">
-          {discount > 0 && <span className="badge sale">−{discount}%</span>}
-          {product.isHit && <span className="badge hit">Хит</span>}
-          {product.isPromo && <span className="badge promo">Акция</span>}
+        <div className="card-topbar">
+          <div className="product-badges">
+            {discount > 0 && <span className="badge sale">−{discount}%</span>}
+            {product.isHit && <span className="badge hit">Хит</span>}
+            {product.isPromo && <span className="badge promo">Акция</span>}
+          </div>
+          <div className="card-actions">
+            <button className="card-compare" onClick={() => addToCompare(product.id)} title="Сравнить" aria-label={`Сравнить ${product.title}`}>
+              <GitCompareArrows size={17} />
+            </button>
+            <button className={isFavorite ? 'card-favorite active' : 'card-favorite'} onClick={() => toggleFavorite(product.id)} title={isFavorite ? 'Удалить из избранного' : 'В избранное'} aria-label={isFavorite ? `Удалить ${product.title} из избранного` : `Добавить ${product.title} в избранное`}>
+              <Heart size={17} fill={isFavorite ? 'currentColor' : 'none'} />
+            </button>
+          </div>
         </div>
         <Link to={`/product/${product.id}`}>
           <img src={product.image} alt={product.title} onError={imageFallback} />
         </Link>
-        <button className="card-compare" onClick={() => addToCompare(product.id)} title="Сравнить" aria-label={`Сравнить ${product.title}`}>
-          <GitCompareArrows size={18} />
-        </button>
-        <button className={isFavorite ? 'card-favorite active' : 'card-favorite'} onClick={() => toggleFavorite(product.id)} title={isFavorite ? 'Удалить из избранного' : 'В избранное'} aria-label={isFavorite ? `Удалить ${product.title} из избранного` : `Добавить ${product.title} в избранное`}>
-          <Heart size={18} fill={isFavorite ? 'currentColor' : 'none'} />
-        </button>
       </div>
       <div className="product-info">
         <span className="product-brand">{product.brand}</span>

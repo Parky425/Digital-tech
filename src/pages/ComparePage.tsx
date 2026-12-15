@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Trash2, ArrowRight } from 'lucide-react'
 import { useStore, getDefaultConfiguration, configurationPrice } from '../context/StoreContext'
 import type { Product } from '../types'
+import { categoryPlaceholder } from '../utils/productImage'
 
 export default function ComparePage() {
   const { products, compare, removeFromCompare, clearCompare } = useStore()
@@ -34,7 +35,7 @@ export default function ComparePage() {
       <label className="toggle-row"><input type="checkbox" checked={differencesOnly} onChange={(event) => setDifferencesOnly(event.target.checked)} /><span></span>Показывать только различия</label>
       <div className="compare-scroll">
         <table className="compare-table">
-          <thead><tr><th>Товар</th>{selected.map((product) => product && <th key={product.id}><button className="remove-compare" onClick={() => removeFromCompare(product.id)}>×</button><img src={product.image} alt={product.title} onError={(event) => { event.currentTarget.src = 'https://placehold.co/600x600/f1f5ff/3157d5?text=DIGITALTECH' }} /><Link to={`/product/${product.id}`}>{product.title}</Link><Link className="compare-link" to={`/product/${product.id}`}>К товару <ArrowRight size={14} /></Link></th>)}</tr></thead>
+          <thead><tr><th>Товар</th>{selected.map((product) => product && <th key={product.id}><button className="remove-compare" onClick={() => removeFromCompare(product.id)}>×</button><img src={product.image} alt={product.title} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = categoryPlaceholder(product.category) }} /><Link to={`/product/${product.id}`}>{product.title}</Link><Link className="compare-link" to={`/product/${product.id}`}>К товару <ArrowRight size={14} /></Link></th>)}</tr></thead>
           <tbody>
             {specRows.map(({ label, getValue }) => {
               const values = selected.map((product) => getValue(product))

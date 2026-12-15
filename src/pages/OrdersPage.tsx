@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckCircle2, ShoppingBag, Trash2, RotateCcw } from 'lucide-react'
 import { useStore } from '../context/StoreContext'
+import { categoryPlaceholder } from '../utils/productImage'
 
 export default function OrdersPage() {
   const { cart, products, orders, createOrder, total, repeatOrder, clearOrders, notify } = useStore()
@@ -61,7 +62,7 @@ export default function OrdersPage() {
               })}
             </div>
             <p className="order-date">{new Date(order.date).toLocaleDateString('ru-RU', { day:'numeric', month:'long', year:'numeric' })} · {order.delivery} · {order.payment}</p>
-            <div className="order-items">{order.items.map((item) => { const product = products.find((entry) => entry.id === item.productId)!; return <div className="order-item" key={item.key}><img src={product.image} alt={product.title} onError={(event) => { event.currentTarget.src = 'https://placehold.co/600x600/f1f5ff/3157d5?text=DIGITALTECH' }} /><div><strong>{product.title}</strong><span>{Object.values(item.configuration).filter(Boolean).join(' · ')}</span><small>{item.quantity} шт. × {item.unitPrice.toLocaleString('ru-RU')} ₽</small></div></div> })}</div>
+            <div className="order-items">{order.items.map((item) => { const product = products.find((entry) => entry.id === item.productId)!; return <div className="order-item" key={item.key}><img src={product.image} alt={product.title} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = categoryPlaceholder(product.category) }} /><div><strong>{product.title}</strong><span>{Object.values(item.configuration).filter(Boolean).join(' · ')}</span><small>{item.quantity} шт. × {item.unitPrice.toLocaleString('ru-RU')} ₽</small></div></div> })}</div>
             <footer><span>Промокод: <b>{order.promoCode || 'не применён'}</b></span><button className="button secondary repeat-button" onClick={() => repeatOrder(order)}><RotateCcw size={15} />Повторить заказ</button><div><small>Скидка {order.discount.toLocaleString('ru-RU')} ₽</small><strong>{order.total.toLocaleString('ru-RU')} ₽</strong></div></footer>
           </article>)}</div>}
       </section>

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Minus, Plus, Trash2, ShoppingBag, Tag } from 'lucide-react'
 import { useState } from 'react'
 import { useStore } from '../context/StoreContext'
+import { categoryPlaceholder } from '../utils/productImage'
 
 export default function CartPage() {
   const { cart, products, removeFromCart, updateQuantity, clearCart, promoCode, applyPromoCode, removePromoCode, subtotal, discount, total } = useStore()
@@ -25,7 +26,7 @@ export default function CartPage() {
             const product = products.find((entry) => entry.id === item.productId)!
             return (
               <article className="cart-item" key={item.key}>
-                <Link to={`/product/${product.id}`}><img src={product.image} alt={product.title} onError={(event) => { event.currentTarget.src = 'https://placehold.co/600x600/f1f5ff/3157d5?text=DIGITALTECH' }} /></Link>
+                <Link to={`/product/${product.id}`}><img src={product.image} alt={product.title} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = categoryPlaceholder(product.category) }} /></Link>
                 <div className="cart-item-info"><span>{product.brand}</span><Link to={`/product/${product.id}`}><strong>{product.title}</strong></Link><p>{Object.entries(item.configuration).map(([, value]) => value).filter(Boolean).join(' · ')}</p><small>Артикул: {item.sku}</small></div>
                 <div className="quantity"><button onClick={() => updateQuantity(item.key, item.quantity - 1)} disabled={item.quantity <= 1}><Minus size={15} /></button><b>{item.quantity}</b><button onClick={() => updateQuantity(item.key, item.quantity + 1)}><Plus size={15} /></button></div>
                 <div className="cart-item-price"><strong>{(item.unitPrice * item.quantity).toLocaleString('ru-RU')} ₽</strong><small>{item.unitPrice.toLocaleString('ru-RU')} ₽ за шт.</small></div>
