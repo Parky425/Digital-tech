@@ -1,14 +1,18 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { ShoppingCart, GitCompareArrows, PackageCheck, Search, Menu, X } from 'lucide-react'
+import { ShoppingCart, GitCompareArrows, PackageCheck, Search, Menu, X, Heart } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useStore } from '../context/StoreContext'
 
 export function Layout() {
-  const { cart, compare, toast } = useStore()
+  const { cart, compare, favorites, toast, products } = useStore()
   const [menuOpen, setMenuOpen] = useState(false)
   const [search, setSearch] = useState('')
   const location = useLocation()
   const navigate = useNavigate()
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false)
+  const suggestions = search.trim()
+    ? products.filter((product) => `${product.title} ${product.brand}`.toLowerCase().includes(search.trim().toLowerCase())).slice(0, 5)
+    : []
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0)
 
   useEffect(() => setMenuOpen(false), [location.pathname])
@@ -33,9 +37,23 @@ export function Layout() {
             <NavLink to="/cart" className="nav-counter"><ShoppingCart size={18} />Корзина {cartCount > 0 && <b>{cartCount}</b>}</NavLink>
             <NavLink to="/orders"><PackageCheck size={18} />Заказы</NavLink>
           </nav>
+          <button className="header-favorite" onClick={() => navigate('/catalog?favorites=true')} aria-label="Избранное">
+            <Heart size={19} />
+            {favorites.length > 0 && <b>{favorites.length}</b>}
+          </button>
           <form className="header-search" onSubmit={submitSearch}>
             <Search size={17} />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Поиск товаров" aria-label="Поиск" />
+            <input value={search} onFocus={() => setSuggestionsOpen(true)} onChange={(event) => { setSearch(event.target.value); setSuggestionsOpen(true) }} placeholder="Поиск товаров" aria-label="Поиск" />
+            {suggestionsOpen && suggestions.length > 0 && (
+              <div className="search-suggestions">
+                {suggestions.map((product) => (
+                  <button type="button" key={product.id} onClick={() => { setSuggestionsOpen(false); navigate(`/product/${product.id}`) }}>
+                    <img src={product.image} alt="" onError={(event) => { event.currentTarget.src = 'https://placehold.co/80x80/f1f5ff/3157d5?text=DT' }} />
+                    <span><b>{product.title}</b><small>{product.brand} · {product.price.toLocaleString('ru-RU')} ₽</small></span>
+                  </button>
+                ))}
+              </div>
+            )}
           </form>
         </div>
       </header>

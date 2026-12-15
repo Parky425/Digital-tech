@@ -1,14 +1,22 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { GitCompareArrows, ShoppingCart, Star, ShieldCheck, Box } from 'lucide-react'
+import { GitCompareArrows, Heart, ShoppingCart, Star, ShieldCheck, Box } from 'lucide-react'
 import { useStore, configurationPrice, getDefaultConfiguration } from '../context/StoreContext'
 import type { SelectedConfiguration } from '../types'
+import { ProductCard } from '../components/ProductCard'
 
 export default function ProductPage() {
   const { id } = useParams()
-  const { products, addToCart, addToCompare } = useStore()
+  const { products, addToCart, addToCompare, favorites, toggleFavorite, reviews, addReview, markViewed, recentIds } = useStore()
   const product = products.find((item) => item.id === Number(id))
   const [config, setConfig] = useState<SelectedConfiguration>(() => product ? getDefaultConfiguration(product) : {})
+  const [reviewText, setReviewText] = useState('')
+  const [reviewName, setReviewName] = useState('')
+  const [reviewRating, setReviewRating] = useState(5)
+
+  useEffect(() => {
+    if (product) markViewed(product.id)
+  }, [product?.id])
 
   if (!product) return <div className="container empty-state"><h1>Товар не найден</h1><Link className="button primary" to="/catalog">В каталог</Link></div>
 
@@ -16,6 +24,11 @@ export default function ProductPage() {
   const update = (key: keyof SelectedConfiguration, value: string) => setConfig((current) => ({ ...current, [key]: value }))
   const sku = `DT-${product.id}-${Object.values(config).filter(Boolean).join('-').replace(/\s+/g, '')}`
   const discount = product.oldPrice ? Math.round((1 - product.price / product.oldPrice) * 100) : 0
+  const customReviews = reviews[product.id] || []
+  const similar = products.filter((item) => item.category === product.category && item.id !== product.id).slice(0, 4)
+  const accessoryCategory = product.category === 'Смартфоны' ? 'Наушники' : product.category === 'Ноутбуки' ? 'Наушники' : 'Смарт-часы'
+  const accessories = products.filter((item) => item.category === accessoryCategory).slice(0, 2)
+  const recent = recentIds.map((id) => products.find((item) => item.id === id)).filter((item): item is typeof product => item !== undefined && item.id !== product.id).slice(0, 4)
 
   const optionBlock = (title: string, key: keyof SelectedConfiguration, options?: { label: string; value: string; price: number }[]) => options ? (
     <div className="config-block">
@@ -31,6 +44,15 @@ export default function ProductPage() {
       </div>
     </div>
   ) : null
+
+  const submitReview = (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!reviewName.trim() || !reviewText.trim()) return
+    addReview(product.id, { author: reviewName.trim(), rating: reviewRating, text: reviewText.trim() })
+    setReviewName('')
+    setReviewText('')
+    setReviewRating(5)
+  }
 
   return (
     <div className="container product-page">
@@ -55,10 +77,28 @@ export default function ProductPage() {
           <div className="summary-config"><span>Конфигурация</span><b>{Object.values(config).filter(Boolean).join(' · ')}</b><small>Артикул: {sku}</small></div>
           <button className="button primary buy-button" onClick={() => addToCart(product, config, price)}><ShoppingCart size={19} />Добавить в корзину</button>
           <button className="button secondary buy-button" onClick={() => addToCompare(product.id)}><GitCompareArrows size={19} />К сравнению</button>
+          <button className={favorites.includes(product.id) ? 'button secondary buy-button favorite-active' : 'button secondary buy-button'} onClick={() => toggleFavorite(product.id)}><Heart size={19} fill={favorites.includes(product.id) ? 'currentColor' : 'none'} />{favorites.includes(product.id) ? 'В избранном' : 'В избранное'}</button>
           <div className="buy-benefits"><span><ShieldCheck size={18} /> Официальная гарантия</span><span><Box size={18} /> Быстрая доставка</span></div>
         </aside>
       </div>
       <section className="spec-section"><h2>Характеристики</h2><div className="spec-grid">{Object.entries(product.specifications).map(([key, value]) => <div key={key}><span>{{ processor:'Процессор', ram:'Оперативная память', memory:'Встроенная память', display:'Дисплей', refreshRate:'Частота обновления', battery:'Аккумулятор', os:'Операционная система', weight:'Вес' }[key] || key}</span><strong>{value}</strong></div>)}</div></section>
+      <section className="reviews-section">
+        <div className="section-heading"><div><span>Отзывы покупателей</span><h2>Рейтинг и отзывы</h2></div></div>
+        <div className="reviews-layout">
+          <div className="reviews-summary"><strong>{product.rating}</strong><div className="stars-large">{[1,2,3,4,5].map((star) => <Star key={star} size={18} fill={star <= Math.round(product.rating) ? 'currentColor' : 'none'} />)}<span>{product.reviews + customReviews.length} отзывов</span></div></div>
+          <form className="review-form" onSubmit={submitReview}>
+            <h3>Оставить отзыв</h3>
+            <input value={reviewName} onChange={(event) => setReviewName(event.target.value)} placeholder="Ваше имя" required />
+            <div className="review-rating">{[1,2,3,4,5].map((star) => <button type="button" key={star} onClick={() => setReviewRating(star)} aria-label={`${star} звёзд`}><Star size={20} fill={star <= reviewRating ? 'currentColor' : 'none'} /></button>)}</div>
+            <textarea value={reviewText} onChange={(event) => setReviewText(event.target.value)} placeholder="Расскажите о покупке" required />
+            <button className="button primary" type="submit">Опубликовать отзыв</button>
+          </form>
+        </div>
+        {customReviews.length > 0 && <div className="review-list">{customReviews.map((review) => <article className="review-item" key={review.id}><div><strong>{review.author}</strong><span>{new Date(review.date).toLocaleDateString('ru-RU')}</span></div><div className="review-stars">{[1,2,3,4,5].map((star) => <Star key={star} size={14} fill={star <= review.rating ? 'currentColor' : 'none'} />)}</div><p>{review.text}</p></article>)}</div>}
+      </section>
+      {similar.length > 0 && <section className="recommendation-section"><div className="section-heading"><div><span>Для вас</span><h2>Похожие товары</h2></div></div><div className="product-grid">{similar.map((item) => <ProductCard product={item} key={item.id} />)}</div></section>}
+      {accessories.length > 0 && <section className="recommendation-section"><div className="section-heading"><div><span>Комплект</span><h2>Вместе с этим покупают</h2></div></div><div className="product-grid">{accessories.map((item) => <ProductCard product={item} key={item.id} />)}</div></section>}
+      {recent.length > 0 && <section className="recommendation-section"><div className="section-heading"><div><span>История</span><h2>Недавно просмотренные</h2></div></div><div className="product-grid">{recent.map((item) => <ProductCard product={item} key={item.id} />)}</div></section>}
     </div>
   )
 }

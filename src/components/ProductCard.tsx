@@ -1,10 +1,11 @@
-import { GitCompareArrows, ShoppingCart, Star } from 'lucide-react'
+import { GitCompareArrows, Heart, ShoppingCart, Star } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useStore, getDefaultConfiguration, configurationPrice } from '../context/StoreContext'
 import type { Product } from '../types'
 
 export function ProductCard({ product }: { product: Product }) {
-  const { addToCart, addToCompare } = useStore()
+  const { addToCart, addToCompare, favorites, toggleFavorite } = useStore()
+  const isFavorite = favorites.includes(product.id)
   const discount = product.oldPrice ? Math.round((1 - product.price / product.oldPrice) * 100) : 0
   const imageFallback = (event: React.SyntheticEvent<HTMLImageElement>) => {
     event.currentTarget.src = 'https://placehold.co/600x600/f1f5ff/3157d5?text=DIGITALTECH'
@@ -23,6 +24,9 @@ export function ProductCard({ product }: { product: Product }) {
         </Link>
         <button className="card-compare" onClick={() => addToCompare(product.id)} title="Сравнить" aria-label={`Сравнить ${product.title}`}>
           <GitCompareArrows size={18} />
+        </button>
+        <button className={isFavorite ? 'card-favorite active' : 'card-favorite'} onClick={() => toggleFavorite(product.id)} title={isFavorite ? 'Удалить из избранного' : 'В избранное'} aria-label={isFavorite ? `Удалить ${product.title} из избранного` : `Добавить ${product.title} в избранное`}>
+          <Heart size={18} fill={isFavorite ? 'currentColor' : 'none'} />
         </button>
       </div>
       <div className="product-info">

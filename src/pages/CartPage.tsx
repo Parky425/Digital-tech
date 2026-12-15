@@ -38,6 +38,12 @@ export default function CartPage() {
           <h2>Ваш заказ</h2>
           <div className="summary-lines"><p><span>Сумма товаров</span><b>{subtotal.toLocaleString('ru-RU')} ₽</b></p>{discount > 0 && <p className="discount-row"><span>Скидка{promoCode && ` (${promoCode})`}</span><b>−{discount.toLocaleString('ru-RU')} ₽</b></p>}<p className="total-row"><span>Итого</span><b>{total.toLocaleString('ru-RU')} ₽</b></p></div>
           <form className="promo-form" onSubmit={submitPromo}><label><Tag size={16} />Промокод</label><div><input value={code} onChange={(event) => setCode(event.target.value)} placeholder="Введите код" /><button className="button secondary" type="submit">Применить</button></div>{promoError && <small className="form-error">{promoError}</small>}</form>
+          <div className="promo-list" aria-label="Доступные промокоды">
+            <span>Доступные коды:</span>
+            {['TECH10', 'SAVE1500', 'HIT5', 'FIRST15', 'BONUS2000'].map((promo) => (
+              <button type="button" key={promo} onClick={() => setCode(promo)}>{promo}</button>
+            ))}
+          </div>
           {promoCode && <button className="remove-promo" onClick={() => removePromoCode()}>Удалить промокод {promoCode}</button>}
           <Link className="button primary checkout-button" to="/orders">Перейти к оформлению</Link>
         </aside>

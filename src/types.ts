@@ -64,3 +64,11 @@ export interface Order {
   delivery: 'Курьерская доставка' | 'Самовывоз'
   payment: 'Банковская карта' | 'Оплата при получении'
 }
+
+export interface Review {
+  id: string
+  author: string
+  rating: number
+  text: string
+  date: string
+}

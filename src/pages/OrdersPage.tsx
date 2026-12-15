@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CheckCircle2, ShoppingBag } from 'lucide-react'
+import { CheckCircle2, ShoppingBag, Trash2, RotateCcw } from 'lucide-react'
 import { useStore } from '../context/StoreContext'
 
 export default function OrdersPage() {
-  const { cart, products, orders, createOrder, total } = useStore()
+  const { cart, products, orders, createOrder, total, repeatOrder, clearOrders, notify } = useStore()
   const [delivery, setDelivery] = useState<'Курьерская доставка' | 'Самовывоз'>('Курьерская доставка')
   const [payment, setPayment] = useState<'Банковская карта' | 'Оплата при получении'>('Банковская карта')
   const [values, setValues] = useState({ name: '', phone: '', email: '', address: '' })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [confirmation, setConfirmation] = useState<string | null>(null)
+  const [clearConfirm, setClearConfirm] = useState(false)
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
@@ -49,13 +50,19 @@ export default function OrdersPage() {
       )}
 
       <section className="orders-history">
-        <div className="section-heading"><div><span>Все покупки</span><h2>История заказов</h2></div></div>
+        <div className="section-heading"><div><span>Все покупки</span><h2>История заказов</h2></div>{orders.length > 0 && !clearConfirm && <button className="button secondary" onClick={() => setClearConfirm(true)}><Trash2 size={16} />Очистить историю</button>}{clearConfirm && <div className="clear-confirm"><span>Очистить все заказы?</span><button className="button secondary" onClick={() => setClearConfirm(false)}>Отмена</button><button className="button danger" onClick={() => { clearOrders(); setClearConfirm(false); notify('История заказов очищена') }}>Очистить</button></div>}</div>
         {!orders.length ? <div className="empty-state compact"><ShoppingBag size={38} /><h2>Вы ещё не совершали покупок</h2><Link className="button primary" to="/catalog">Перейти в каталог</Link></div> :
           <div className="orders-list">{orders.map((order) => <article className="order-card" key={order.id}>
             <header><div><span>Заказ</span><strong>{order.id}</strong></div><span className={`status ${order.status === 'Доставлен' ? 'delivered' : ''}`}>{order.status}</span></header>
+            <div className="order-timeline">
+              {['Оформлен', 'Подтверждён', 'Доставлен'].map((step, index) => {
+                const currentIndex = ['Оформлен', 'Подтверждён', 'Доставлен'].indexOf(order.status)
+                return <div className={index <= currentIndex ? 'step active' : 'step'} key={step}><span>{index + 1}</span><b>{step}</b></div>
+              })}
+            </div>
             <p className="order-date">{new Date(order.date).toLocaleDateString('ru-RU', { day:'numeric', month:'long', year:'numeric' })} · {order.delivery} · {order.payment}</p>
             <div className="order-items">{order.items.map((item) => { const product = products.find((entry) => entry.id === item.productId)!; return <div className="order-item" key={item.key}><img src={product.image} alt={product.title} onError={(event) => { event.currentTarget.src = 'https://placehold.co/600x600/f1f5ff/3157d5?text=DIGITALTECH' }} /><div><strong>{product.title}</strong><span>{Object.values(item.configuration).filter(Boolean).join(' · ')}</span><small>{item.quantity} шт. × {item.unitPrice.toLocaleString('ru-RU')} ₽</small></div></div> })}</div>
-            <footer><span>Промокод: <b>{order.promoCode || 'не применён'}</b></span><div><small>Скидка {order.discount.toLocaleString('ru-RU')} ₽</small><strong>{order.total.toLocaleString('ru-RU')} ₽</strong></div></footer>
+            <footer><span>Промокод: <b>{order.promoCode || 'не применён'}</b></span><button className="button secondary repeat-button" onClick={() => repeatOrder(order)}><RotateCcw size={15} />Повторить заказ</button><div><small>Скидка {order.discount.toLocaleString('ru-RU')} ₽</small><strong>{order.total.toLocaleString('ru-RU')} ₽</strong></div></footer>
           </article>)}</div>}
       </section>
     </div>

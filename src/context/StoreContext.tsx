@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { products } from '../data/products'
 import { promoCodes } from '../data/promos'
-import type { CartItem, Order, Product, SelectedConfiguration } from '../types'
+import type { CartItem, Order, Product, Review, SelectedConfiguration } from '../types'
 
 interface StoreValue {
   products: Product[]
@@ -10,6 +10,9 @@ interface StoreValue {
   promoCode: string | null
   orders: Order[]
   toast: string
+  favorites: number[]
+  recentIds: number[]
+  reviews: Record<number, Review[]>
   addToCart: (product: Product, configuration: SelectedConfiguration, unitPrice: number) => void
   removeFromCart: (key: string) => void
   updateQuantity: (key: string, quantity: number) => void
@@ -24,6 +27,11 @@ interface StoreValue {
   total: number
   createOrder: (data: { delivery: Order['delivery']; payment: Order['payment'] }) => Order | null
   notify: (message: string) => void
+  toggleFavorite: (id: number) => void
+  markViewed: (id: number) => void
+  addReview: (productId: number, review: Omit<Review, 'id' | 'date'>) => void
+  repeatOrder: (order: Order) => void
+  clearOrders: () => void
 }
 
 const StoreContext = createContext<StoreValue | null>(null)
@@ -70,16 +78,19 @@ export function getDefaultConfiguration(product: Product): SelectedConfiguration
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const saved = readStorage<{ cart?: CartItem[]; compare?: number[]; promoCode?: string | null; orders?: Order[] }>(STORAGE_KEY, {})
+  const saved = readStorage<{ cart?: CartItem[]; compare?: number[]; promoCode?: string | null; orders?: Order[]; favorites?: number[]; recentIds?: number[]; reviews?: Record<number, Review[]> }>(STORAGE_KEY, {})
   const [cart, setCart] = useState<CartItem[]>(Array.isArray(saved.cart) ? saved.cart : [])
   const [compare, setCompare] = useState<number[]>(Array.isArray(saved.compare) ? saved.compare : [])
   const [promoCode, setPromoCode] = useState<string | null>(typeof saved.promoCode === 'string' ? saved.promoCode : null)
   const [orders, setOrders] = useState<Order[]>(Array.isArray(saved.orders) ? saved.orders : [])
+  const [favorites, setFavorites] = useState<number[]>(Array.isArray(saved.favorites) ? saved.favorites : [])
+  const [recentIds, setRecentIds] = useState<number[]>(Array.isArray(saved.recentIds) ? saved.recentIds : [])
+  const [reviews, setReviews] = useState<Record<number, Review[]>>(saved.reviews && typeof saved.reviews === 'object' ? saved.reviews : {})
   const [toast, setToast] = useState('')
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ cart, compare, promoCode, orders }))
-  }, [cart, compare, promoCode, orders])
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ cart, compare, promoCode, orders, favorites, recentIds, reviews }))
+  }, [cart, compare, promoCode, orders, favorites, recentIds, reviews])
 
   const notify = (message: string) => {
     setToast(message)
@@ -130,6 +141,43 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }
   const removePromoCode = () => setPromoCode(null)
 
+  const toggleFavorite = (id: number) => {
+    setFavorites((current) => {
+      const exists = current.includes(id)
+      notify(exists ? 'Удалено из избранного' : 'Добавлено в избранное')
+      return exists ? current.filter((item) => item !== id) : [...current, id]
+    })
+  }
+
+  const markViewed = (id: number) => {
+    setRecentIds((current) => [id, ...current.filter((item) => item !== id)].slice(0, 8))
+  }
+
+  const addReview = (productId: number, review: Omit<Review, 'id' | 'date'>) => {
+    const item: Review = {
+      ...review,
+      id: `review-${Date.now()}`,
+      date: new Date().toISOString(),
+    }
+    setReviews((current) => ({ ...current, [productId]: [item, ...(current[productId] || [])] }))
+    notify('Отзыв опубликован')
+  }
+
+  const repeatOrder = (order: Order) => {
+    setCart((current) => {
+      const merged = [...current]
+      order.items.forEach((item) => {
+        const existing = merged.find((entry) => entry.key === item.key)
+        if (existing) existing.quantity += item.quantity
+        else merged.push({ ...item, quantity: item.quantity })
+      })
+      return merged
+    })
+    notify('Состав заказа добавлен в корзину')
+  }
+
+  const clearOrders = () => setOrders([])
+
   const createOrder = (data: { delivery: Order['delivery']; payment: Order['payment'] }) => {
     if (!cart.length) return null
     const now = new Date()
@@ -154,7 +202,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <StoreContext.Provider value={{ products, cart, compare, promoCode, orders, toast, addToCart, removeFromCart, updateQuantity, clearCart, addToCompare, removeFromCompare, clearCompare, applyPromoCode, removePromoCode, discount, subtotal, total, createOrder, notify }}>
+    <StoreContext.Provider value={{ products, cart, compare, promoCode, orders, toast, favorites, recentIds, reviews, addToCart, removeFromCart, updateQuantity, clearCart, addToCompare, removeFromCompare, clearCompare, applyPromoCode, removePromoCode, discount, subtotal, total, createOrder, notify, toggleFavorite, markViewed, addReview, repeatOrder, clearOrders }}>
       {children}
     </StoreContext.Provider>
   )
