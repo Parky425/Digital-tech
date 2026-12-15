@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { ShoppingCart, GitCompareArrows, PackageCheck, Search, Menu, X, Heart } from 'lucide-react'
+import { ShoppingCart, GitCompareArrows, PackageCheck, Search, Menu, X, Heart, Wallet as WalletIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useStore } from '../context/StoreContext'
 import { categoryPlaceholder } from '../utils/productImage'
@@ -37,6 +37,7 @@ export function Layout() {
             <NavLink to="/compare" className="nav-counter"><GitCompareArrows size={18} />Сравнение {compare.length > 0 && <b>{compare.length}</b>}</NavLink>
             <NavLink to="/cart" className="nav-counter"><ShoppingCart size={18} />Корзина {cartCount > 0 && <b>{cartCount}</b>}</NavLink>
             <NavLink to="/orders"><PackageCheck size={18} />Заказы</NavLink>
+            <NavLink to="/wallet"><WalletIcon size={18} />Кошелёк</NavLink>
           </nav>
           <button className="header-favorite" onClick={() => navigate('/catalog?favorites=true')} aria-label="Избранное">
             <Heart size={19} />

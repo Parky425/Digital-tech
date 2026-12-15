@@ -55,14 +55,15 @@ export interface CartItem {
 export interface Order {
   id: string
   date: string
-  status: 'Оформлен' | 'Подтверждён' | 'Доставлен'
+  status: 'Оформлен' | 'Подтверждён' | 'Доставлен' | 'Возвращён'
   items: CartItem[]
   total: number
   subtotal: number
   discount: number
   promoCode: string | null
   delivery: 'Курьерская доставка' | 'Самовывоз'
-  payment: 'Банковская карта' | 'Оплата при получении'
+  payment: PaymentMethod | 'Банковская карта'
+  refunded?: boolean
 }
 
 export interface Review {
@@ -71,4 +72,26 @@ export interface Review {
   rating: number
   text: string
   date: string
+}
+
+export type PaymentMethod =
+  | 'Оплата виртуальным кошельком'
+  | 'Банковская карта (демонстрационный режим)'
+  | 'Оплата при получении'
+
+export type WalletTransactionType = 'Пополнение' | 'Покупка' | 'Возврат средств'
+
+export interface WalletTransaction {
+  id: string
+  date: string
+  type: WalletTransactionType
+  amountKopecks: number
+  balanceBeforeKopecks: number
+  balanceAfterKopecks: number
+  description: string
+}
+
+export interface Wallet {
+  balanceKopecks: number
+  transactions: WalletTransaction[]
 }
