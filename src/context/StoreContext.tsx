@@ -1,0 +1,167 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { products } from '../data/products'
+import { promoCodes } from '../data/promos'
+import type { CartItem, Order, Product, SelectedConfiguration } from '../types'
+
+interface StoreValue {
+  products: Product[]
+  cart: CartItem[]
+  compare: number[]
+  promoCode: string | null
+  orders: Order[]
+  toast: string
+  addToCart: (product: Product, configuration: SelectedConfiguration, unitPrice: number) => void
+  removeFromCart: (key: string) => void
+  updateQuantity: (key: string, quantity: number) => void
+  clearCart: () => void
+  addToCompare: (id: number) => void
+  removeFromCompare: (id: number) => void
+  clearCompare: () => void
+  applyPromoCode: (code: string) => { ok: boolean; message: string }
+  removePromoCode: () => void
+  discount: number
+  subtotal: number
+  total: number
+  createOrder: (data: { delivery: Order['delivery']; payment: Order['payment'] }) => Order | null
+  notify: (message: string) => void
+}
+
+const StoreContext = createContext<StoreValue | null>(null)
+const STORAGE_KEY = 'digitaltech-store-v1'
+
+function readStorage<T>(key: string, fallback: T): T {
+  try {
+    const value = localStorage.getItem(key)
+    return value ? JSON.parse(value) as T : fallback
+  } catch {
+    return fallback
+  }
+}
+
+function configurationKey(productId: number, config: SelectedConfiguration) {
+  return `${productId}:${Object.entries(config).sort(([a], [b]) => a.localeCompare(b)).map(([, value]) => value).join('|')}`
+}
+
+export function configurationPrice(product: Product, config: SelectedConfiguration) {
+  let price = product.price
+  const groups = [
+    ['memory', product.configurations.memory],
+    ['color', product.configurations.colors],
+    ['ssd', product.configurations.ssd],
+    ['ram', product.configurations.ram],
+    ['size', product.configurations.size],
+  ] as const
+  groups.forEach(([key, options]) => {
+    const selected = config[key as keyof SelectedConfiguration]
+    const option = options?.find((item) => item.value === selected)
+    if (option) price += option.price
+  })
+  return price
+}
+
+export function getDefaultConfiguration(product: Product): SelectedConfiguration {
+  return {
+    ...(product.configurations.memory?.[0] ? { memory: product.configurations.memory[0].value } : {}),
+    ...(product.configurations.colors?.[0] ? { color: product.configurations.colors[0].value } : {}),
+    ...(product.configurations.ssd?.[0] ? { ssd: product.configurations.ssd[0].value } : {}),
+    ...(product.configurations.ram?.[0] ? { ram: product.configurations.ram[0].value } : {}),
+    ...(product.configurations.size?.[0] ? { size: product.configurations.size[0].value } : {}),
+  }
+}
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const saved = readStorage<{ cart?: CartItem[]; compare?: number[]; promoCode?: string | null; orders?: Order[] }>(STORAGE_KEY, {})
+  const [cart, setCart] = useState<CartItem[]>(Array.isArray(saved.cart) ? saved.cart : [])
+  const [compare, setCompare] = useState<number[]>(Array.isArray(saved.compare) ? saved.compare : [])
+  const [promoCode, setPromoCode] = useState<string | null>(typeof saved.promoCode === 'string' ? saved.promoCode : null)
+  const [orders, setOrders] = useState<Order[]>(Array.isArray(saved.orders) ? saved.orders : [])
+  const [toast, setToast] = useState('')
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ cart, compare, promoCode, orders }))
+  }, [cart, compare, promoCode, orders])
+
+  const notify = (message: string) => {
+    setToast(message)
+    window.setTimeout(() => setToast(''), 2600)
+  }
+
+  const subtotal = cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
+  const discountBase = promoCode ? promoCodes[promoCode] : null
+  const rawDiscount = discountBase?.type === 'percent' ? Math.round(subtotal * discountBase.value / 100) : discountBase?.value || 0
+  const discount = Math.min(rawDiscount, subtotal)
+  const total = subtotal - discount
+
+  const addToCart = (product: Product, configuration: SelectedConfiguration, unitPrice: number) => {
+    const key = configurationKey(product.id, configuration)
+    setCart((current) => {
+      const existing = current.find((item) => item.key === key)
+      if (existing) return current.map((item) => item.key === key ? { ...item, quantity: item.quantity + 1 } : item)
+      return [...current, { key, productId: product.id, quantity: 1, configuration, unitPrice, sku: `DT-${product.id}-${Object.values(configuration).join('-').replace(/\s+/g, '')}` }]
+    })
+    notify('Товар добавлен в корзину')
+  }
+
+  const removeFromCart = (key: string) => setCart((current) => current.filter((item) => item.key !== key))
+  const updateQuantity = (key: string, quantity: number) => setCart((current) => current.map((item) => item.key === key ? { ...item, quantity: Math.max(1, quantity) } : item))
+  const clearCart = () => setCart([])
+  const addToCompare = (id: number) => {
+    setCompare((current) => {
+      if (current.includes(id)) {
+        notify('Товар уже в сравнении')
+        return current
+      }
+      if (current.length >= 4) {
+        notify('Можно сравнить не более 4 товаров')
+        return current
+      }
+      notify('Товар добавлен к сравнению')
+      return [...current, id]
+    })
+  }
+  const removeFromCompare = (id: number) => setCompare((current) => current.filter((item) => item !== id))
+  const clearCompare = () => setCompare([])
+
+  const applyPromoCode = (code: string) => {
+    const normalized = code.trim().toUpperCase()
+    if (!promoCodes[normalized]) return { ok: false, message: 'Промокод не найден' }
+    setPromoCode(normalized)
+    return { ok: true, message: `Промокод ${normalized} применён` }
+  }
+  const removePromoCode = () => setPromoCode(null)
+
+  const createOrder = (data: { delivery: Order['delivery']; payment: Order['payment'] }) => {
+    if (!cart.length) return null
+    const now = new Date()
+    const dateCode = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`
+    const sequence = String(orders.length + 1).padStart(3, '0')
+    const order: Order = {
+      id: `DT-${dateCode}-${sequence}`,
+      date: now.toISOString(),
+      status: 'Оформлен',
+      items: cart.map((item) => ({ ...item })),
+      total,
+      subtotal,
+      discount,
+      promoCode,
+      delivery: data.delivery,
+      payment: data.payment,
+    }
+    setOrders((current) => [order, ...current])
+    setCart([])
+    setPromoCode(null)
+    return order
+  }
+
+  return (
+    <StoreContext.Provider value={{ products, cart, compare, promoCode, orders, toast, addToCart, removeFromCart, updateQuantity, clearCart, addToCompare, removeFromCompare, clearCompare, applyPromoCode, removePromoCode, discount, subtotal, total, createOrder, notify }}>
+      {children}
+    </StoreContext.Provider>
+  )
+}
+
+export function useStore() {
+  const context = useContext(StoreContext)
+  if (!context) throw new Error('useStore must be used inside StoreProvider')
+  return context
+}

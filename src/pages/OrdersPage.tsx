@@ -1,0 +1,63 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { CheckCircle2, ShoppingBag } from 'lucide-react'
+import { useStore } from '../context/StoreContext'
+
+export default function OrdersPage() {
+  const { cart, products, orders, createOrder, total } = useStore()
+  const [delivery, setDelivery] = useState<'Курьерская доставка' | 'Самовывоз'>('Курьерская доставка')
+  const [payment, setPayment] = useState<'Банковская карта' | 'Оплата при получении'>('Банковская карта')
+  const [values, setValues] = useState({ name: '', phone: '', email: '', address: '' })
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [confirmation, setConfirmation] = useState<string | null>(null)
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault()
+    const nextErrors: Record<string, string> = {}
+    if (!values.name.trim()) nextErrors.name = 'Введите имя и фамилию'
+    if (!/^(\+7|8)[\d\s\-()]{10,}$/.test(values.phone)) nextErrors.phone = 'Введите корректный телефон'
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) nextErrors.email = 'Введите корректный email'
+    if (delivery === 'Курьерская доставка' && values.address.trim().length < 5) nextErrors.address = 'Укажите адрес доставки'
+    setErrors(nextErrors)
+    if (Object.keys(nextErrors).length) return
+    const order = createOrder({ delivery, payment })
+    if (order) setConfirmation(order.id)
+  }
+
+  const setValue = (key: keyof typeof values, value: string) => setValues((current) => ({ ...current, [key]: value }))
+
+  return (
+    <div className="container orders-page">
+      {confirmation && <section className="order-confirmation"><CheckCircle2 size={48} /><div><h1>Заказ успешно оформлен!</h1><p>Номер заказа: <b>{confirmation}</b></p></div></section>}
+      {cart.length > 0 && !confirmation && (
+        <section className="checkout-section">
+          <div className="page-heading"><div><span>Оформление</span><h1>Данные заказа</h1></div></div>
+          <form className="checkout-layout" onSubmit={submit} noValidate>
+            <div className="checkout-form">
+              <div className="form-grid">
+                <label>Имя и фамилия<input value={values.name} onChange={(event) => setValue('name', event.target.value)} placeholder="Иван Иванов" />{errors.name && <small className="form-error">{errors.name}</small>}</label>
+                <label>Телефон<input value={values.phone} onChange={(event) => setValue('phone', event.target.value)} placeholder="+7 (999) 000-00-00" />{errors.phone && <small className="form-error">{errors.phone}</small>}</label>
+                <label className="full">Email<input value={values.email} onChange={(event) => setValue('email', event.target.value)} placeholder="example@mail.ru" />{errors.email && <small className="form-error">{errors.email}</small>}</label>
+              </div>
+              <fieldset><legend>Способ получения</legend><div className="choice-grid">{(['Курьерская доставка', 'Самовывоз'] as const).map((item) => <label className={delivery === item ? 'choice active' : 'choice'} key={item}><input type="radio" name="delivery" checked={delivery === item} onChange={() => setDelivery(item)} /><span>{item}</span></label>)}</div></fieldset>
+              {delivery === 'Курьерская доставка' && <label className="address-field">Адрес доставки<input value={values.address} onChange={(event) => setValue('address', event.target.value)} placeholder="Город, улица, дом, квартира" />{errors.address && <small className="form-error">{errors.address}</small>}</label>}
+              <fieldset><legend>Способ оплаты</legend><div className="choice-grid">{(['Банковская карта', 'Оплата при получении'] as const).map((item) => <label className={payment === item ? 'choice active' : 'choice'} key={item}><input type="radio" name="payment" checked={payment === item} onChange={() => setPayment(item)} /><span>{item}</span></label>)}</div></fieldset>
+            </div>
+            <aside className="checkout-summary"><h2>Итого к оплате</h2><strong>{total.toLocaleString('ru-RU')} ₽</strong><p>{cart.reduce((sum, item) => sum + item.quantity, 0)} товара в заказе</p><button className="button primary checkout-button" type="submit">Оформить заказ</button></aside>
+          </form>
+        </section>
+      )}
+
+      <section className="orders-history">
+        <div className="section-heading"><div><span>Все покупки</span><h2>История заказов</h2></div></div>
+        {!orders.length ? <div className="empty-state compact"><ShoppingBag size={38} /><h2>Вы ещё не совершали покупок</h2><Link className="button primary" to="/catalog">Перейти в каталог</Link></div> :
+          <div className="orders-list">{orders.map((order) => <article className="order-card" key={order.id}>
+            <header><div><span>Заказ</span><strong>{order.id}</strong></div><span className={`status ${order.status === 'Доставлен' ? 'delivered' : ''}`}>{order.status}</span></header>
+            <p className="order-date">{new Date(order.date).toLocaleDateString('ru-RU', { day:'numeric', month:'long', year:'numeric' })} · {order.delivery} · {order.payment}</p>
+            <div className="order-items">{order.items.map((item) => { const product = products.find((entry) => entry.id === item.productId)!; return <div className="order-item" key={item.key}><img src={product.image} alt={product.title} onError={(event) => { event.currentTarget.src = 'https://placehold.co/600x600/f1f5ff/3157d5?text=DIGITALTECH' }} /><div><strong>{product.title}</strong><span>{Object.values(item.configuration).filter(Boolean).join(' · ')}</span><small>{item.quantity} шт. × {item.unitPrice.toLocaleString('ru-RU')} ₽</small></div></div> })}</div>
+            <footer><span>Промокод: <b>{order.promoCode || 'не применён'}</b></span><div><small>Скидка {order.discount.toLocaleString('ru-RU')} ₽</small><strong>{order.total.toLocaleString('ru-RU')} ₽</strong></div></footer>
+          </article>)}</div>}
+      </section>
+    </div>
+  )
+}

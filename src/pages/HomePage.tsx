@@ -1,0 +1,76 @@
+import { ArrowRight, Headphones, Laptop, ShieldCheck, Smartphone, Tablet, Watch, Truck, CreditCard, BadgeCheck } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ProductCard } from '../components/ProductCard'
+import { useStore } from '../context/StoreContext'
+
+const categories = [
+  { name: 'Смартфоны', icon: Smartphone },
+  { name: 'Ноутбуки', icon: Laptop },
+  { name: 'Планшеты', icon: Tablet },
+  { name: 'Наушники', icon: Headphones },
+  { name: 'Смарт-часы', icon: Watch },
+] as const
+
+export default function HomePage() {
+  const { products } = useStore()
+  const navigate = useNavigate()
+  const hits = products.filter((product) => product.isHit).slice(0, 4)
+  const promos = products.filter((product) => product.isPromo).slice(0, 4)
+
+  return (
+    <>
+      <section className="hero-section">
+        <div className="container hero-grid">
+          <div className="hero-copy">
+            <span className="eyebrow">Новая коллекция 2026</span>
+            <h1>Технологии, которые меняют жизнь</h1>
+            <p>Выбирайте лучшие устройства, сравнивайте характеристики и собирайте идеальную конфигурацию.</p>
+            <div className="hero-actions">
+              <Link className="button primary" to="/catalog">Перейти в каталог <ArrowRight size={18} /></Link>
+              <button className="button secondary" onClick={() => navigate('/catalog?promo=true')}>Смотреть акции</button>
+            </div>
+          </div>
+          <div className="hero-visual" aria-label="Современная техника">
+            <div className="hero-orbit"></div>
+            <div className="phone-render"><Smartphone size={150} /></div>
+            <div className="laptop-render"><Laptop size={230} /></div>
+            <div className="hero-chip">−25%</div>
+          </div>
+        </div>
+      </section>
+
+      <section className="container section">
+        <div className="section-heading"><div><span>Популярные разделы</span><h2>Категории техники</h2></div></div>
+        <div className="category-grid">
+          {categories.map(({ name, icon: Icon }) => {
+            const count = products.filter((product) => product.category === name).length
+            return (
+              <Link className="category-card" to={`/catalog?category=${encodeURIComponent(name)}`} key={name}>
+                <div className="category-icon"><Icon size={30} /></div>
+                <div><strong>{name}</strong><span>{count} товара</span></div>
+                <ArrowRight size={18} />
+              </Link>
+            )
+          })}
+        </div>
+      </section>
+
+      <section className="container section">
+        <div className="section-heading"><div><span>Выбор покупателей</span><h2>Хиты продаж</h2></div><Link to="/catalog?hit=true">Смотреть все <ArrowRight size={16} /></Link></div>
+        <div className="product-grid">{hits.map((product) => <ProductCard product={product} key={product.id} />)}</div>
+      </section>
+
+      <section className="container section promo-section">
+        <div className="section-heading"><div><span>Лучшие цены</span><h2>Специальные предложения</h2></div><Link to="/catalog?promo=true">Все акции <ArrowRight size={16} /></Link></div>
+        <div className="product-grid">{promos.map((product) => <ProductCard product={product} key={product.id} />)}</div>
+      </section>
+
+      <section className="container benefits">
+        {[['Гарантия качества', ShieldCheck, 'Официальная гарантия на всю технику'], ['Быстрая доставка', Truck, 'Доставка курьером или в пункт выдачи'], ['Безопасная оплата', CreditCard, 'Карта или оплата при получении'], ['Поддержка покупателей', BadgeCheck, 'Поможем выбрать и решить вопросы']].map(([title, Icon, text]) => {
+          const BenefitIcon = Icon as typeof ShieldCheck
+          return <div className="benefit" key={title as string}><BenefitIcon size={28} /><div><strong>{title as string}</strong><span>{text as string}</span></div></div>
+        })}
+      </section>
+    </>
+  )
+}

@@ -1,0 +1,66 @@
+export type Category = 'Смартфоны' | 'Ноутбуки' | 'Планшеты' | 'Наушники' | 'Смарт-часы'
+
+export interface ConfigurationOption {
+  label: string
+  value: string
+  price: number
+}
+
+export interface ProductConfiguration {
+  memory?: ConfigurationOption[]
+  colors?: ConfigurationOption[]
+  ssd?: ConfigurationOption[]
+  ram?: ConfigurationOption[]
+  size?: ConfigurationOption[]
+  version?: ConfigurationOption[]
+}
+
+export interface Product {
+  id: number
+  title: string
+  brand: string
+  category: Category
+  description: string
+  price: number
+  oldPrice?: number
+  isHit: boolean
+  isPromo: boolean
+  rating: number
+  reviews: number
+  image: string
+  available: boolean
+  warranty: string
+  specifications: Record<string, string>
+  configurations: ProductConfiguration
+}
+
+export interface SelectedConfiguration {
+  memory?: string
+  color?: string
+  ssd?: string
+  ram?: string
+  size?: string
+  version?: string
+}
+
+export interface CartItem {
+  key: string
+  productId: number
+  quantity: number
+  configuration: SelectedConfiguration
+  unitPrice: number
+  sku: string
+}
+
+export interface Order {
+  id: string
+  date: string
+  status: 'Оформлен' | 'Подтверждён' | 'Доставлен'
+  items: CartItem[]
+  total: number
+  subtotal: number
+  discount: number
+  promoCode: string | null
+  delivery: 'Курьерская доставка' | 'Самовывоз'
+  payment: 'Банковская карта' | 'Оплата при получении'
+}
