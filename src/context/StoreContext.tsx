@@ -36,6 +36,7 @@ interface StoreValue {
 
 const StoreContext = createContext<StoreValue | null>(null)
 const STORAGE_KEY = 'digitaltech-store-v1'
+export const MAX_CART_QUANTITY = 20
 
 function readStorage<T>(key: string, fallback: T): T {
   try {
@@ -79,7 +80,17 @@ export function getDefaultConfiguration(product: Product): SelectedConfiguration
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const saved = readStorage<{ cart?: CartItem[]; compare?: number[]; promoCode?: string | null; orders?: Order[]; favorites?: number[]; recentIds?: number[]; reviews?: Record<number, Review[]> }>(STORAGE_KEY, {})
-  const [cart, setCart] = useState<CartItem[]>(Array.isArray(saved.cart) ? saved.cart : [])
+  const [cart, setCart] = useState<CartItem[]>(() => {
+    if (!Array.isArray(saved.cart)) return []
+    let remaining = MAX_CART_QUANTITY
+    return saved.cart.reduce<CartItem[]>((items, item) => {
+      if (remaining <= 0 || !Number.isFinite(item.quantity) || item.quantity < 1) return items
+      const quantity = Math.min(Math.floor(item.quantity), remaining)
+      items.push({ ...item, quantity })
+      remaining -= quantity
+      return items
+    }, [])
+  })
   const [compare, setCompare] = useState<number[]>(Array.isArray(saved.compare) ? saved.compare : [])
   const [promoCode, setPromoCode] = useState<string | null>(typeof saved.promoCode === 'string' ? saved.promoCode : null)
   const [orders, setOrders] = useState<Order[]>(Array.isArray(saved.orders) ? saved.orders : [])
@@ -104,6 +115,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const total = subtotal - discount
 
   const addToCart = (product: Product, configuration: SelectedConfiguration, unitPrice: number) => {
+    const totalQuantity = cart.reduce((sum, item) => sum + item.quantity, 0)
+    if (totalQuantity >= MAX_CART_QUANTITY) {
+      notify(`В корзине можно разместить не более ${MAX_CART_QUANTITY} товаров`)
+      return
+    }
     const key = configurationKey(product.id, configuration)
     setCart((current) => {
       const existing = current.find((item) => item.key === key)
@@ -114,7 +130,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }
 
   const removeFromCart = (key: string) => setCart((current) => current.filter((item) => item.key !== key))
-  const updateQuantity = (key: string, quantity: number) => setCart((current) => current.map((item) => item.key === key ? { ...item, quantity: Math.max(1, quantity) } : item))
+  const updateQuantity = (key: string, quantity: number) => {
+    const item = cart.find((entry) => entry.key === key)
+    if (!item) return
+    const nextQuantity = Math.max(1, Math.floor(quantity))
+    const otherQuantity = cart.reduce((sum, entry) => sum + (entry.key === key ? 0 : entry.quantity), 0)
+    if (otherQuantity + nextQuantity > MAX_CART_QUANTITY) {
+      notify(`В корзине можно разместить не более ${MAX_CART_QUANTITY} товаров`)
+      return
+    }
+    setCart((current) => current.map((entry) => entry.key === key ? { ...entry, quantity: nextQuantity } : entry))
+  }
   const clearCart = () => setCart([])
   const addToCompare = (id: number) => {
     setCompare((current) => {
@@ -164,16 +190,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }
 
   const repeatOrder = (order: Order) => {
+    const totalQuantity = cart.reduce((sum, item) => sum + item.quantity, 0)
+    let remaining = MAX_CART_QUANTITY - totalQuantity
+    if (remaining <= 0) {
+      notify(`В корзине уже достигнут лимит ${MAX_CART_QUANTITY} товаров`)
+      return
+    }
+    const allowedItems = order.items.flatMap((item) => {
+      if (remaining <= 0) return []
+      const quantity = Math.min(item.quantity, remaining)
+      remaining -= quantity
+      return [{ ...item, quantity }]
+    })
+    const wasLimited = order.items.reduce((sum, item) => sum + item.quantity, 0) > allowedItems.reduce((sum, item) => sum + item.quantity, 0)
     setCart((current) => {
       const merged = [...current]
-      order.items.forEach((item) => {
+      allowedItems.forEach((item) => {
         const existing = merged.find((entry) => entry.key === item.key)
         if (existing) existing.quantity += item.quantity
-        else merged.push({ ...item, quantity: item.quantity })
+        else merged.push(item)
       })
       return merged
     })
-    notify('Состав заказа добавлен в корзину')
+    notify(wasLimited ? `Добавлено только доступное количество до лимита ${MAX_CART_QUANTITY}` : 'Состав заказа добавлен в корзину')
   }
 
   const clearOrders = () => setOrders([])
