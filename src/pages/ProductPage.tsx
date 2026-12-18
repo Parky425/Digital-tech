@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { BellRing, GitCompareArrows, Heart, ShoppingCart, Star, ShieldCheck, Box } from 'lucide-react'
-import { useStore, configurationPrice, getDefaultConfiguration } from '../context/StoreContext'
+import { useStore } from '../context/useStore'
+import { configurationPrice, getDefaultConfiguration } from '../context/storeHelpers'
 import type { SelectedConfiguration } from '../types'
 import { ProductCard } from '../components/ProductCard'
 import { categoryPlaceholder } from '../utils/productImage'
@@ -17,7 +18,7 @@ export default function ProductPage() {
 
   useEffect(() => {
     if (product) markViewed(product.id)
-  }, [product?.id])
+  }, [product, markViewed])
 
   if (!product) return <div className="container empty-state"><h1>Товар не найден</h1><Link className="button primary" to="/catalog">В каталог</Link></div>
 

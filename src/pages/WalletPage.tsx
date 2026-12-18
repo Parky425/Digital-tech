@@ -1,7 +1,8 @@
 import { ArrowDownLeft, ArrowUpRight, Wallet as WalletIcon, Plus, Clock3, Download, Upload, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useRef, useState } from 'react'
-import { useStore, MAX_TOP_UP_KOPECKS, MAX_WALLET_BALANCE_KOPECKS, MIN_TOP_UP_KOPECKS } from '../context/StoreContext'
+import { useStore } from '../context/useStore'
+import { MAX_TOP_UP_KOPECKS, MAX_WALLET_BALANCE_KOPECKS, MIN_TOP_UP_KOPECKS } from '../context/storeConstants'
 import type { WalletTransactionType } from '../types'
 
 const money = (kopecks: number) => `${(kopecks / 100).toLocaleString('ru-RU', { minimumFractionDigits: kopecks % 100 ? 2 : 0, maximumFractionDigits: 2 })} ₽`

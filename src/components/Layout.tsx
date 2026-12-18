@@ -1,17 +1,19 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ShoppingCart, GitCompareArrows, PackageCheck, Search, Menu, X, Heart, Wallet as WalletIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useStore } from '../context/StoreContext'
+import { useStore } from '../context/useStore'
 import { categoryPlaceholder } from '../utils/productImage'
 import { ProductAssistant } from './ProductAssistant'
 
 export function Layout() {
   const { cart, compare, favorites, toast, products } = useStore()
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [search, setSearch] = useState('')
-  const [searchOpen, setSearchOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
+  const [menuOpenKey, setMenuOpenKey] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
+  const [searchOpenKey, setSearchOpenKey] = useState<string | null>(null)
+  const menuOpen = menuOpenKey === location.key
+  const searchOpen = searchOpenKey === location.key
   const [suggestionsOpen, setSuggestionsOpen] = useState(false)
   const suggestions = search.trim()
     ? products.filter((product) => `${product.title} ${product.brand} ${product.category}`.toLowerCase().includes(search.trim().toLowerCase())).slice(0, 5)
@@ -19,13 +21,17 @@ export function Layout() {
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0)
 
   useEffect(() => {
-    setMenuOpen(false)
-    setSearchOpen(false)
-  }, [location.pathname])
+    const closeTransientHeader = () => {
+      setMenuOpenKey(null)
+      setSearchOpenKey(null)
+    }
+    window.addEventListener('popstate', closeTransientHeader)
+    return () => window.removeEventListener('popstate', closeTransientHeader)
+  }, [])
 
   const submitSearch = (event: React.FormEvent) => {
     event.preventDefault()
-    setSearchOpen(false)
+    setSearchOpenKey(null)
     navigate(`/catalog?search=${encodeURIComponent(search.trim())}`)
   }
 
@@ -34,7 +40,7 @@ export function Layout() {
       <header className="header">
         <div className="container header-inner">
           <Link className="logo" to="/">DIGITAL<span>TECH</span></Link>
-          <button className="icon-button mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Меню">
+          <button className="icon-button mobile-menu" onClick={() => setMenuOpenKey(menuOpen ? null : location.key)} aria-label="Меню">
             {menuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
           <nav className={menuOpen ? 'nav open' : 'nav'}>
@@ -47,9 +53,9 @@ export function Layout() {
           <div className="header-tools">
             <form className={searchOpen ? 'header-search is-open' : 'header-search'} onSubmit={submitSearch}>
               <Search className="header-search-icon" size={17} />
-              <button className="header-search-toggle" type="button" aria-label="Поиск" onClick={() => setSearchOpen(!searchOpen)}><Search size={19} /></button>
+              <button className="header-search-toggle" type="button" aria-label="Поиск" onClick={() => setSearchOpenKey(searchOpen ? null : location.key)}><Search size={19} /></button>
               <input value={search} onFocus={() => setSuggestionsOpen(true)} onChange={(event) => { setSearch(event.target.value); setSuggestionsOpen(true) }} placeholder="Поиск товаров" aria-label="Поиск" />
-              <button className="header-search-close" type="button" aria-label="Закрыть поиск" onClick={() => { setSearchOpen(false); setSuggestionsOpen(false) }}><X size={18} /></button>
+              <button className="header-search-close" type="button" aria-label="Закрыть поиск" onClick={() => { setSearchOpenKey(null); setSuggestionsOpen(false) }}><X size={18} /></button>
               {suggestionsOpen && suggestions.length > 0 && (
                 <div className="search-suggestions">
                   {suggestions.map((product) => (

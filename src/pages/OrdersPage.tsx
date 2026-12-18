@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckCircle2, ShoppingBag, Trash2, RotateCcw, Wallet as WalletIcon, CreditCard } from 'lucide-react'
-import { useStore } from '../context/StoreContext'
+import { useStore } from '../context/useStore'
 import { categoryPlaceholder } from '../utils/productImage'
 import type { PaymentMethod } from '../types'
 import { PromoCodeForm } from '../components/PromoCodeForm'

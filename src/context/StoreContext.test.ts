@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getDefaultConfiguration, parseSavedStore } from './StoreContext'
+import { getDefaultConfiguration, parseSavedStore } from './storeHelpers'
 import { products } from '../data/products'
 
 describe('saved store validation', () => {

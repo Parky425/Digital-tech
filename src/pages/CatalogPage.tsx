@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ShoppingCart, SlidersHorizontal, X } from 'lucide-react'
 import { ProductCard } from '../components/ProductCard'
-import { useStore } from '../context/StoreContext'
+import { useStore } from '../context/useStore'
 import { DEFAULT_MAX_PRICE, isCatalogSort, readCatalogFilters, writeCatalogFilters, type CatalogFilters } from '../utils/catalogFilters'
 
 export default function CatalogPage() {

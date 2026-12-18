@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Trash2, ArrowRight } from 'lucide-react'
-import { useStore, getDefaultConfiguration, configurationPrice } from '../context/StoreContext'
+import { useStore } from '../context/useStore'
+import { getDefaultConfiguration, configurationPrice } from '../context/storeHelpers'
 import type { Product } from '../types'
 import { categoryPlaceholder } from '../utils/productImage'
 

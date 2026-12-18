@@ -1,7 +1,7 @@
 import { ArrowRight, Cable, Headphones, Keyboard, Laptop, Monitor, ShieldCheck, Smartphone, Tablet, Watch, Truck, CreditCard, BadgeCheck, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ProductCard } from '../components/ProductCard'
-import { useStore } from '../context/StoreContext'
+import { useStore } from '../context/useStore'
 import heroDevices from '../assets/hero-devices.svg'
 
 const categories = [

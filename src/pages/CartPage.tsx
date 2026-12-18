@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
 import { Minus, Plus, Trash2, ShoppingBag } from 'lucide-react'
-import { useStore } from '../context/StoreContext'
+import { useStore } from '../context/useStore'
 import { categoryPlaceholder } from '../utils/productImage'
-import { MAX_CART_QUANTITY } from '../context/StoreContext'
+import { MAX_CART_QUANTITY } from '../context/storeConstants'
 import { PromoCodeForm } from '../components/PromoCodeForm'
 
 export default function CartPage() {
