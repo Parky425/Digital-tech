@@ -19,8 +19,11 @@ export function ProductCard({ product }: { product: Product }) {
         <div className="card-topbar">
           <div className="product-badges">
             {discount > 0 && <span className="badge sale">−{discount}%</span>}
-            {product.isHit && <span className="badge hit">Хит</span>}
-            {product.isPromo && <span className="badge promo">Акция</span>}
+            {!product.available
+              ? <span className="badge unavailable">Нет в наличии</span>
+              : product.isHit
+                ? <span className="badge hit">Хит</span>
+                : product.isPromo && <span className="badge promo">Акция</span>}
           </div>
           <div className="card-actions">
             <button className="card-compare" onClick={() => addToCompare(product.id)} title="Сравнить" aria-label={`Сравнить ${product.title}`}>

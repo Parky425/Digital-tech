@@ -12,13 +12,20 @@
 .assistant-toggle {
   width: 58px;
   height: 58px;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   border: 0;
   border-radius: 50%;
   color: #fff;
   background: var(--blue);
   box-shadow: 0 8px 24px rgba(49, 87, 213, .3);
+}
+
+.assistant-toggle > svg {
+  display: block;
+  flex: 0 0 auto;
 }
 
 .assistant-toggle:hover {

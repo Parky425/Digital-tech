@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 620">
+  <defs>
+    <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#cbd8ff"/>
+      <stop offset=".48" stop-color="#8094ed"/>
+      <stop offset="1" stop-color="#e4bddd"/>
+    </linearGradient>
+    <linearGradient id="phone" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#8fa3f7"/>
+      <stop offset="1" stop-color="#435ac4"/>
+    </linearGradient>
+    <linearGradient id="laptopScreen" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#10192c"/>
+      <stop offset="1" stop-color="#4159a8"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="170%" height="180%">
+      <feDropShadow dx="0" dy="22" stdDeviation="18" flood-color="#283a75" flood-opacity=".17"/>
+    </filter>
+  </defs>
+  <circle cx="410" cy="308" r="245" fill="#e8edfb"/>
+  <circle cx="410" cy="308" r="197" fill="#f4f6fd"/>
+  <path d="M74 445c120-38 225-27 326 15 105 43 198 42 286 2" fill="none" stroke="#d7dff2" stroke-width="2"/>
+  <g filter="url(#shadow)" transform="translate(280 142) rotate(-5 210 170)">
+    <rect x="10" y="0" width="372" height="255" rx="20" fill="#20283a"/>
+    <rect x="22" y="12" width="348" height="231" rx="11" fill="url(#laptopScreen)"/>
+    <circle cx="196" cy="7" r="2" fill="#7180a3"/>
+    <path d="M22 185c80-106 175-130 348-63v121H22z" fill="#6c80d8" opacity=".56"/>
+    <path d="M22 216c121-92 232-55 348-14v41H22z" fill="#d5b9e8" opacity=".45"/>
+    <path d="M0 255h392l-28 25H27z" fill="#c6ccda"/>
+    <path d="M0 255h392l-14 12H14z" fill="#e5e8ef"/>
+    <path d="M157 257h79l-9 10h-62z" fill="#9ea8bb"/>
+    <rect x="29" y="262" width="334" height="2" rx="1" fill="#aeb6c5"/>
+  </g>
+  <g filter="url(#shadow)" transform="translate(95 154) rotate(-9 92 181)">
+    <rect x="0" y="0" width="174" height="356" rx="35" fill="#252b3b"/>
+    <rect x="8" y="8" width="158" height="340" rx="29" fill="#101522"/>
+    <rect x="15" y="17" width="144" height="322" rx="24" fill="url(#screen)"/>
+    <path d="M15 231c46-93 99-120 144-89v197H15z" fill="#f2cde3" opacity=".78"/>
+    <path d="M15 270c46-116 96-132 144-147v216H15z" fill="#586ecb" opacity=".63"/>
+    <path d="M15 118c46 53 94 52 144 3V17H15z" fill="#d9e3ff" opacity=".7"/>
+    <rect x="62" y="26" width="49" height="14" rx="7" fill="#101521"/>
+    <rect x="8" y="8" width="158" height="340" rx="29" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>
+  </g>
+  <circle cx="652" cy="131" r="38" fill="#ffcf83"/>
+  <path d="m652 107 6 18 18 6-18 6-6 18-6-18-18-6 18-6z" fill="#fff" opacity=".9"/>
+  <circle cx="190" cy="95" r="9" fill="#a7b6f2"/>
+</svg>
