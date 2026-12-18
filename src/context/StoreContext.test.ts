@@ -61,4 +61,12 @@ describe('saved store validation', () => {
     expect(saved.orders[0].customer).toBeUndefined()
     expect(saved.orders[1].customer).toEqual({ name: 'Иван Иванов', phone: '+79990000000', email: 'ivan@example.ru', address: 'Москва, Тверская, 1' })
   })
+
+  it('restores subscriptions only for valid unavailable products', () => {
+    const unavailable = products.find((product) => !product.available)!
+    const available = products.find((product) => product.available)!
+    const saved = parseSavedStore({ restockSubscriptions: [unavailable.id, available.id, 9999, unavailable.id] })
+
+    expect(saved.restockSubscriptions).toEqual([unavailable.id])
+  })
 })

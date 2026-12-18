@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Bot, MessageCircle, Send, Sparkles, X } from 'lucide-react'
+import { Bot, MessageCircle, Send, Sparkles, Trash2, X } from 'lucide-react'
 import { useStore, configurationPrice, getDefaultConfiguration } from '../context/StoreContext'
 import type { Product } from '../types'
-import { recommendProducts } from '../utils/productAssistant'
+import { recommendBundle, recommendProducts } from '../utils/productAssistant'
 import './ProductAssistant.css'
 
 interface ChatMessage {
@@ -18,6 +18,7 @@ const quickPrompts = [
   'Наушники до 50 000',
   'Смартфон в наличии',
   'Беспроводные наушники',
+  'Комплект до 100 000 ₽',
 ]
 
 export function ProductAssistant() {
@@ -37,12 +38,20 @@ export function ProductAssistant() {
   const sendMessage = (prompt: string) => {
     const text = prompt.trim()
     if (!text) return
-    const result = recommendProducts(text, products)
+    const result = /комплект|собрать\s+набор|набор/i.test(text)
+      ? recommendBundle(text, products)
+      : recommendProducts(text, products)
     setMessages((current) => [
       ...current,
       { id: nextId.current++, role: 'user', text },
       { id: nextId.current++, role: 'assistant', text: result.message, products: result.products },
     ])
+    setDraft('')
+  }
+
+  const clearChat = () => {
+    setMessages([{ id: 0, role: 'assistant', text: 'Помогу выбрать технику по категории, бюджету, бренду и назначению. Что ищете?' }])
+    nextId.current = 1
     setDraft('')
   }
 
@@ -53,6 +62,7 @@ export function ProductAssistant() {
           <header className="assistant-header">
             <div className="assistant-avatar"><Bot size={19} /></div>
             <div><strong>AI-помощник</strong><span>Подбор по каталогу магазина</span></div>
+            <button type="button" className="assistant-clear" onClick={clearChat} aria-label="Очистить чат"><Trash2 size={16} /></button>
             <button type="button" className="assistant-close" onClick={() => setOpen(false)} aria-label="Закрыть чат"><X size={19} /></button>
           </header>
           <div className="assistant-messages" aria-live="polite">

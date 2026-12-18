@@ -4,11 +4,12 @@ import { CheckCircle2, ShoppingBag, Trash2, RotateCcw, Wallet as WalletIcon, Cre
 import { useStore } from '../context/StoreContext'
 import { categoryPlaceholder } from '../utils/productImage'
 import type { PaymentMethod } from '../types'
+import { PromoCodeForm } from '../components/PromoCodeForm'
 
 export default function OrdersPage() {
-  const { cart, products, orders, createOrder, total, repeatOrder, clearOrders, notify, wallet, refundOrder } = useStore()
+  const { cart, products, orders, createOrder, total, subtotal, discount, promoCode, applyPromoCode, removePromoCode, repeatOrder, clearOrders, notify, wallet, refundOrder } = useStore()
   const [delivery, setDelivery] = useState<'Курьерская доставка' | 'Самовывоз'>('Курьерская доставка')
-  const [payment, setPayment] = useState<PaymentMethod>('Банковская карта (демонстрационный режим)')
+  const [payment, setPayment] = useState<PaymentMethod>('Карта при получении')
   const [values, setValues] = useState({ name: '', phone: '', email: '', address: '' })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [confirmation, setConfirmation] = useState<string | null>(null)
@@ -64,10 +65,9 @@ export default function OrdersPage() {
               {delivery === 'Курьерская доставка' && <label className="address-field">Адрес доставки<input value={values.address} onChange={(event) => setValue('address', event.target.value)} placeholder="Город, улица, дом, квартира" />{errors.address && <small className="form-error">{errors.address}</small>}</label>}
               <fieldset><legend>Способ оплаты</legend><div className="choice-grid payment-choices">
                 {([
-                  ['Оплата виртуальным кошельком', WalletIcon],
-                  ['Банковская карта (демонстрационный режим)', CreditCard],
-                  ['Оплата при получении', ShoppingBag],
-                ] as const).map(([item, Icon]) => <label className={payment === item ? 'choice active' : 'choice'} key={item}><input type="radio" name="payment" checked={payment === item} onChange={() => { setPayment(item); setWalletError('') }} /><Icon size={18} /><span>{item}</span></label>)}
+                  ['Оплата виртуальным кошельком', WalletIcon, 'Виртуальный кошелёк'],
+                  ['Карта при получении', CreditCard, 'Карта при получении'],
+                ] as const).map(([item, Icon, label]) => <label className={payment === item ? 'choice active' : 'choice'} key={item}><input type="radio" name="payment" checked={payment === item} onChange={() => { setPayment(item); setWalletError('') }} /><Icon size={18} /><span>{label}</span></label>)}
               </div></fieldset>
               {payment === 'Оплата виртуальным кошельком' && <div className={`wallet-checkout ${walletHasFunds ? 'funds-ok' : 'funds-short'}`}>
                 <div><span>Баланс кошелька</span><strong>{(wallet.balanceKopecks / 100).toLocaleString('ru-RU')} ₽</strong></div>
@@ -77,7 +77,15 @@ export default function OrdersPage() {
                 {walletError && <small className="form-error">{walletError}</small>}
               </div>}
             </div>
-            <aside className="checkout-summary"><h2>Итого к оплате</h2><strong>{total.toLocaleString('ru-RU')} ₽</strong><p>{cart.reduce((sum, item) => sum + item.quantity, 0)} товара в заказе</p><button className="button primary checkout-button" type="submit" disabled={payment === 'Оплата виртуальным кошельком' && !walletHasFunds}>Оформить заказ</button>{payment === 'Оплата виртуальным кошельком' && !walletHasFunds && <small className="form-error">Недостаточно средств на балансе</small>}</aside>
+            <aside className="checkout-summary">
+              <h2>Итого к оплате</h2>
+              <div className="checkout-totals"><p><span>Сумма товаров</span><b>{subtotal.toLocaleString('ru-RU')} ₽</b></p>{discount > 0 && <p className="discount-row"><span>Скидка {promoCode}</span><b>−{discount.toLocaleString('ru-RU')} ₽</b></p>}</div>
+              <strong>{total.toLocaleString('ru-RU')} ₽</strong>
+              <p>{cart.reduce((sum, item) => sum + item.quantity, 0)} товара в заказе</p>
+              <PromoCodeForm promoCode={promoCode} applyPromoCode={applyPromoCode} removePromoCode={removePromoCode} />
+              <button className="button primary checkout-button" type="submit" disabled={payment === 'Оплата виртуальным кошельком' && !walletHasFunds}>Оформить заказ</button>
+              {payment === 'Оплата виртуальным кошельком' && !walletHasFunds && <small className="form-error">Недостаточно средств на балансе</small>}
+            </aside>
           </form>
         </section>
       )}

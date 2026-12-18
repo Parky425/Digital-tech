@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { products } from '../data/products'
 import { promoCodes } from '../data/promos'
+import { calculatePromoDiscount, validatePromoCode } from '../utils/promotions'
+import { applyWalletTransaction, MAX_WALLET_BALANCE_KOPECKS } from '../utils/wallet'
 import type { CartItem, CustomerDetails, Order, PaymentMethod, Product, Review, SelectedConfiguration, Wallet, WalletTransaction, WalletTransactionType } from '../types'
 
 interface StoreValue {
@@ -11,6 +13,7 @@ interface StoreValue {
   orders: Order[]
   toast: string
   favorites: number[]
+  restockSubscriptions: number[]
   recentIds: number[]
   reviews: Record<number, Review[]>
   wallet: Wallet
@@ -34,16 +37,21 @@ interface StoreValue {
   createOrder: (data: { delivery: Order['delivery']; payment: PaymentMethod; customer: CustomerDetails }) => Order | null
   notify: (message: string) => void
   toggleFavorite: (id: number) => void
+  addAvailableFavoritesToCart: () => void
+  subscribeToRestock: (id: number) => void
+  unsubscribeFromRestock: (id: number) => void
   markViewed: (id: number) => void
   addReview: (productId: number, review: Omit<Review, 'id' | 'date'>) => void
   repeatOrder: (order: Order) => void
   clearOrders: () => void
+  resetDemoData: () => void
+  importDemoData: (value: unknown) => { ok: boolean; message: string }
 }
 
 const StoreContext = createContext<StoreValue | null>(null)
 const STORAGE_KEY = 'digitaltech-store-v1'
 export const MAX_CART_QUANTITY = 20
-export const MAX_WALLET_BALANCE_KOPECKS = 100_000_000
+export { MAX_WALLET_BALANCE_KOPECKS }
 export const MIN_TOP_UP_KOPECKS = 10_000
 export const MAX_TOP_UP_KOPECKS = 10_000_000
 
@@ -55,6 +63,7 @@ interface SavedStore {
   promoCode: string | null
   orders: Order[]
   favorites: number[]
+  restockSubscriptions: number[]
   recentIds: number[]
   reviews: Record<number, Review[]>
   wallet: Wallet
@@ -136,7 +145,7 @@ function parseOrder(value: unknown): Order | null {
       !Number.isFinite(Date.parse(value.date)) ||
       !['Оформлен', 'Подтверждён', 'Доставлен', 'Возвращён'].includes(String(value.status)) ||
       !['Курьерская доставка', 'Самовывоз'].includes(String(value.delivery)) ||
-      !['Оплата виртуальным кошельком', 'Банковская карта (демонстрационный режим)', 'Банковская карта', 'Оплата при получении'].includes(String(value.payment)) ||
+      !['Оплата виртуальным кошельком', 'Карта при получении', 'Банковская карта (демонстрационный режим)', 'Банковская карта', 'Оплата при получении'].includes(String(value.payment)) ||
       !Array.isArray(value.items) || value.items.length === 0 ||
       ![value.total, value.subtotal, value.discount].every((amount) => Number.isSafeInteger(amount) && Number(amount) >= 0) ||
       !(typeof value.promoCode === 'string' || value.promoCode === null) ||
@@ -206,13 +215,21 @@ export function parseSavedStore(value: unknown): SavedStore {
       remaining -= quantity
     }
   }
-  const promoCode = typeof saved.promoCode === 'string' && promoCodes[saved.promoCode] ? saved.promoCode : null
+  const savedPromoCode = typeof saved.promoCode === 'string' ? saved.promoCode : null
+  const cartSubtotal = cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
+  const promoCode = savedPromoCode && Object.prototype.hasOwnProperty.call(promoCodes, savedPromoCode) &&
+    promoCodes[savedPromoCode] &&
+    (promoCodes[savedPromoCode].minSubtotal === undefined || cartSubtotal >= promoCodes[savedPromoCode].minSubtotal)
+    ? savedPromoCode
+    : null
   return {
     cart,
     compare: validProductIds(saved.compare, 4),
     promoCode,
     orders: Array.isArray(saved.orders) ? saved.orders.map(parseOrder).filter((order): order is Order => order !== null) : [],
     favorites: validProductIds(saved.favorites),
+    restockSubscriptions: validProductIds(saved.restockSubscriptions)
+      .filter((id) => !products.find((product) => product.id === id)?.available),
     recentIds: validProductIds(saved.recentIds, 8),
     reviews: parseReviews(saved.reviews),
     wallet: parseWallet(saved.wallet),
@@ -282,6 +299,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [promoCode, setPromoCode] = useState<string | null>(saved.promoCode)
   const [orders, setOrders] = useState<Order[]>(saved.orders)
   const [favorites, setFavorites] = useState<number[]>(saved.favorites)
+  const [restockSubscriptions, setRestockSubscriptions] = useState<number[]>(saved.restockSubscriptions)
   const [recentIds, setRecentIds] = useState<number[]>(saved.recentIds)
   const [reviews, setReviews] = useState<Record<number, Review[]>>(saved.reviews)
   const [wallet, setWallet] = useState<Wallet>(saved.wallet)
@@ -292,13 +310,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ cart, compare, promoCode, orders, favorites, recentIds, reviews, wallet }))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ cart, compare, promoCode, orders, favorites, restockSubscriptions, recentIds, reviews, wallet }))
     } catch (error) {
       console.error('Не удалось сохранить данные магазина в localStorage', error)
       setToast('Не удалось сохранить изменения в этом браузере')
     }
     if (!cart.length) checkoutLockRef.current = false
-  }, [cart, compare, promoCode, orders, favorites, recentIds, reviews, wallet])
+  }, [cart, compare, promoCode, orders, favorites, restockSubscriptions, recentIds, reviews, wallet])
 
   const notify = (message: string) => {
     setToast(message)
@@ -307,23 +325,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const recordWalletTransaction = (type: WalletTransactionType, amountKopecks: number, description: string, direction: 1 | -1) => {
     const current = walletRef.current
-    const nextBalance = current.balanceKopecks + direction * amountKopecks
-    if (!Number.isSafeInteger(amountKopecks) || amountKopecks <= 0 || nextBalance < 0 || nextBalance > MAX_WALLET_BALANCE_KOPECKS) {
-      return { ok: false, message: 'Операция превышает допустимый лимит кошелька' }
-    }
-    const transaction: WalletTransaction = {
-      id: `WT-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      date: new Date().toISOString(),
+    const result = applyWalletTransaction(
+      current,
       type,
       amountKopecks,
-      balanceBeforeKopecks: current.balanceKopecks,
-      balanceAfterKopecks: nextBalance,
       description,
-    }
-    const nextWallet = { balanceKopecks: nextBalance, transactions: [transaction, ...current.transactions] }
-    walletRef.current = nextWallet
-    setWallet(nextWallet)
-    return { ok: true, message: type === 'Пополнение' ? 'Баланс успешно пополнен' : type === 'Покупка' ? 'Оплата кошельком прошла успешно' : 'Средства возвращены на кошелёк' }
+      direction,
+      `WT-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      new Date().toISOString(),
+    )
+    if (!result.ok) return result
+    walletRef.current = result.wallet
+    setWallet(result.wallet)
+    return { ok: true, message: result.message }
   }
 
   const getBalance = () => walletRef.current.balanceKopecks
@@ -370,10 +384,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }
 
   const subtotal = cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
-  const discountBase = promoCode ? promoCodes[promoCode] : null
-  const rawDiscount = discountBase?.type === 'percent' ? Math.round(subtotal * discountBase.value / 100) : discountBase?.value || 0
-  const discount = Math.min(rawDiscount, subtotal)
+  const discount = calculatePromoDiscount(promoCode, subtotal)
   const total = subtotal - discount
+
+  const clearInvalidCartPromo = (nextCart: CartItem[]) => {
+    const minimum = promoCode ? promoCodes[promoCode]?.minSubtotal : undefined
+    const nextSubtotal = nextCart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
+    if (minimum === undefined || nextSubtotal >= minimum) return
+    setPromoCode(null)
+    notify(`Промокод ${promoCode} отменён: минимальная сумма заказа не набирается`)
+  }
 
   const addToCart = (product: Product, configuration: SelectedConfiguration, unitPrice: number) => {
     if (!product.available) {
@@ -394,7 +414,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     notify('Товар добавлен в корзину')
   }
 
-  const removeFromCart = (key: string) => setCart((current) => current.filter((item) => item.key !== key))
+  const removeFromCart = (key: string) => {
+    const nextCart = cart.filter((item) => item.key !== key)
+    clearInvalidCartPromo(nextCart)
+    setCart(nextCart)
+  }
   const updateQuantity = (key: string, quantity: number) => {
     const item = cart.find((entry) => entry.key === key)
     if (!item) return
@@ -404,9 +428,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       notify(`В корзине можно разместить не более ${MAX_CART_QUANTITY} товаров`)
       return
     }
-    setCart((current) => current.map((entry) => entry.key === key ? { ...entry, quantity: nextQuantity } : entry))
+    const nextCart = cart.map((entry) => entry.key === key ? { ...entry, quantity: nextQuantity } : entry)
+    clearInvalidCartPromo(nextCart)
+    setCart(nextCart)
   }
-  const clearCart = () => setCart([])
+  const clearCart = () => {
+    clearInvalidCartPromo([])
+    setCart([])
+  }
   const addToCompare = (id: number) => {
     setCompare((current) => {
       if (current.includes(id)) {
@@ -425,10 +454,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const clearCompare = () => setCompare([])
 
   const applyPromoCode = (code: string) => {
-    const normalized = code.trim().toUpperCase()
-    if (!promoCodes[normalized]) return { ok: false, message: 'Промокод не найден' }
-    setPromoCode(normalized)
-    return { ok: true, message: `Промокод ${normalized} применён` }
+    const result = validatePromoCode(code, subtotal)
+    if (!result.ok) return result
+    setPromoCode(result.code)
+    return { ok: true, message: result.message }
   }
   const removePromoCode = () => setPromoCode(null)
 
@@ -438,6 +467,56 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       notify(exists ? 'Удалено из избранного' : 'Добавлено в избранное')
       return exists ? current.filter((item) => item !== id) : [...current, id]
     })
+  }
+
+  const addAvailableFavoritesToCart = () => {
+    let remaining = MAX_CART_QUANTITY - cart.reduce((sum, item) => sum + item.quantity, 0)
+    if (remaining <= 0) {
+      notify(`В корзине уже достигнут лимит ${MAX_CART_QUANTITY} товаров`)
+      return
+    }
+    const nextCart = cart.map((item) => ({ ...item }))
+    let added = 0
+    favorites.forEach((id) => {
+      if (remaining <= 0) return
+      const product = products.find((item) => item.id === id)
+      if (!product?.available) return
+      const configuration = getDefaultConfiguration(product)
+      const key = configurationKey(product.id, configuration)
+      const existing = nextCart.find((item) => item.key === key)
+      if (existing) existing.quantity += 1
+      else nextCart.push({
+        key,
+        productId: product.id,
+        quantity: 1,
+        configuration,
+        unitPrice: configurationPrice(product, configuration),
+        sku: `DT-${product.id}-${Object.values(configuration).join('-').replace(/\s+/g, '')}`,
+      })
+      remaining -= 1
+      added += 1
+    })
+    if (!added) {
+      notify('Нет доступных товаров в избранном')
+      return
+    }
+    setCart(nextCart)
+    notify(remaining === 0 ? `Добавлено ${added} товаров; достигнут лимит корзины` : `Добавлено ${added} доступных товаров в корзину`)
+  }
+
+  const subscribeToRestock = (id: number) => {
+    const product = products.find((item) => item.id === id)
+    if (!product || product.available) {
+      notify('Подписка доступна только для отсутствующих товаров')
+      return
+    }
+    setRestockSubscriptions((current) => current.includes(id) ? current : [...current, id])
+    notify('Подписка на поступление сохранена')
+  }
+
+  const unsubscribeFromRestock = (id: number) => {
+    setRestockSubscriptions((current) => current.filter((item) => item !== id))
+    notify('Подписка отменена')
   }
 
   const markViewed = (id: number) => {
@@ -497,6 +576,42 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setOrders([])
   }
 
+  const resetDemoData = () => {
+    setCart([])
+    setCompare([])
+    setPromoCode(null)
+    setOrders([])
+    setFavorites([])
+    setRestockSubscriptions([])
+    setRecentIds([])
+    setReviews({})
+    walletRef.current = { ...emptyWallet, transactions: [] }
+    setWallet(walletRef.current)
+    checkoutLockRef.current = false
+    refundingOrderIdsRef.current.clear()
+    notify('Демо-данные сброшены')
+  }
+
+  const importDemoData = (value: unknown) => {
+    if (!isRecord(value) || value.format !== 'digitaltech-demo' || value.version !== 1 ||
+        typeof value.exportedAt !== 'string' || !Number.isFinite(Date.parse(value.exportedAt)) || !Array.isArray(value.orders) ||
+        value.orders.length > 1000 || !isRecord(value.wallet) ||
+        !Array.isArray(value.wallet.transactions) || value.wallet.transactions.length > 5000) {
+      return { ok: false, message: 'Файл не соответствует формату экспорта DIGITALTECH' }
+    }
+    const imported = parseSavedStore({ orders: value.orders, wallet: value.wallet })
+    if (imported.orders.length !== value.orders.length ||
+        imported.wallet.balanceKopecks !== value.wallet.balanceKopecks ||
+        imported.wallet.transactions.length !== value.wallet.transactions.length) {
+      return { ok: false, message: 'Файл содержит некорректные данные заказов или кошелька' }
+    }
+    setOrders(imported.orders)
+    walletRef.current = imported.wallet
+    setWallet(imported.wallet)
+    notify('Заказы и кошелёк импортированы')
+    return { ok: true, message: 'Заказы и кошелёк импортированы' }
+  }
+
   const createOrder = (data: { delivery: Order['delivery']; payment: PaymentMethod; customer: CustomerDetails }) => {
     if (!cart.length) return null
     if (checkoutLockRef.current) {
@@ -540,7 +655,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <StoreContext.Provider value={{ products, cart, compare, promoCode, orders, toast, favorites, recentIds, reviews, wallet, getBalance, getTransactions, topUp, payWithWallet, refundOrder, addToCart, removeFromCart, updateQuantity, clearCart, addToCompare, removeFromCompare, clearCompare, applyPromoCode, removePromoCode, discount, subtotal, total, createOrder, notify, toggleFavorite, markViewed, addReview, repeatOrder, clearOrders }}>
+    <StoreContext.Provider value={{ products, cart, compare, promoCode, orders, toast, favorites, restockSubscriptions, recentIds, reviews, wallet, getBalance, getTransactions, topUp, payWithWallet, refundOrder, addToCart, removeFromCart, updateQuantity, clearCart, addToCompare, removeFromCompare, clearCompare, applyPromoCode, removePromoCode, discount, subtotal, total, createOrder, notify, toggleFavorite, addAvailableFavoritesToCart, subscribeToRestock, unsubscribeFromRestock, markViewed, addReview, repeatOrder, clearOrders, resetDemoData, importDemoData }}>
       {children}
     </StoreContext.Provider>
   )

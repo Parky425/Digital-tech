@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { ArrowDownLeft, ArrowUpRight, Wallet as WalletIcon, Plus, Clock3 } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Wallet as WalletIcon, Plus, Clock3, Download, Upload, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { useRef, useState } from 'react'
 import { useStore, MAX_TOP_UP_KOPECKS, MAX_WALLET_BALANCE_KOPECKS, MIN_TOP_UP_KOPECKS } from '../context/StoreContext'
 import type { WalletTransactionType } from '../types'
 
@@ -9,11 +9,15 @@ const filters: Array<'Все операции' | WalletTransactionType> = ['Вс
 const quickAmounts = [1000, 5000, 10000, 25000, 50000, 100000]
 
 export default function WalletPage() {
-  const { wallet, topUp, getTransactions } = useStore()
+  const { wallet, orders, topUp, getTransactions, resetDemoData, importDemoData } = useStore()
+  const importInput = useRef<HTMLInputElement>(null)
   const [amount, setAmount] = useState('')
   const [error, setError] = useState('')
   const [filter, setFilter] = useState<'Все операции' | WalletTransactionType>('Все операции')
   const [sortNewest, setSortNewest] = useState(true)
+  const [resetConfirmation, setResetConfirmation] = useState(false)
+  const [demoError, setDemoError] = useState('')
+  const [demoMessage, setDemoMessage] = useState('')
   const balance = wallet.balanceKopecks
   const remaining = MAX_WALLET_BALANCE_KOPECKS - balance
   const progress = Math.min(100, balance / MAX_WALLET_BALANCE_KOPECKS * 100)
@@ -56,6 +60,52 @@ export default function WalletPage() {
   const chooseAmount = (value: number) => {
     setAmount(String(value))
     setError('')
+  }
+
+  const exportDemoData = () => {
+    const data = {
+      format: 'digitaltech-demo',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      orders,
+      wallet,
+    }
+    const file = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(file)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `digitaltech-demo-${new Date().toISOString().slice(0, 10)}.json`
+    document.body.append(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 0)
+    setDemoError('')
+    setDemoMessage('Экспорт заказов и кошелька сохранён в JSON')
+  }
+
+  const importDemoFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setDemoMessage('')
+    if (file.size > 5_000_000) {
+      setDemoError('Файл слишком большой (максимум 5 МБ)')
+      return
+    }
+    try {
+      const value: unknown = JSON.parse(await file.text())
+      if (!value || typeof value !== 'object' || Array.isArray(value) ||
+          (value as Record<string, unknown>).format !== 'digitaltech-demo') {
+        setDemoError('Выберите JSON-файл экспорта DIGITALTECH')
+        return
+      }
+      const result = importDemoData(value)
+      setDemoError(result.ok ? '' : result.message)
+      setDemoMessage(result.ok ? result.message : '')
+    } catch (importError) {
+      console.error('Не удалось импортировать демо-данные', importError)
+      setDemoError('Не удалось прочитать JSON-файл. Проверьте его формат.')
+    }
   }
 
   return (
@@ -104,6 +154,21 @@ export default function WalletPage() {
             </article>
           })}
         </div>}
+      </section>
+
+      <section className="demo-tools">
+        <div className="section-heading"><div><span>Инструменты разработчика</span><h2>Данные демо-магазина</h2></div></div>
+        <p>Экспортируйте или восстановите историю заказов и баланс кошелька. Импорт заменит только эти данные; сброс удалит всё состояние магазина в этом браузере.</p>
+        <div className="demo-tool-actions">
+          <button className="button secondary" type="button" onClick={exportDemoData}><Download size={17} />Экспортировать JSON</button>
+          <button className="button secondary" type="button" onClick={() => importInput.current?.click()}><Upload size={17} />Импортировать JSON</button>
+          <input ref={importInput} type="file" accept=".json,application/json" onChange={importDemoFile} hidden />
+          {!resetConfirmation
+            ? <button className="button danger" type="button" onClick={() => { setDemoError(''); setDemoMessage(''); setResetConfirmation(true) }}><RotateCcw size={17} />Сбросить демо-данные</button>
+            : <div className="demo-reset-confirm" role="alert"><span>Удалить корзину, заказы, кошелёк, избранное и подписки?</span><button className="button secondary" type="button" onClick={() => setResetConfirmation(false)}>Отмена</button><button className="button danger" type="button" onClick={() => { resetDemoData(); setResetConfirmation(false); setDemoMessage('Демо-данные сброшены') }}>Подтвердить сброс</button></div>}
+        </div>
+        {demoError && <small className="form-error" role="alert">{demoError}</small>}
+        {demoMessage && <small className="demo-tool-message" role="status">{demoMessage}</small>}
       </section>
     </div>
   )

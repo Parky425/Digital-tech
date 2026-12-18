@@ -5,6 +5,10 @@ export interface ProductRecommendation {
   products: Product[]
 }
 
+export interface ProductBundleRecommendation extends ProductRecommendation {
+  totalPrice: number | null
+}
+
 const categoryRules: Array<[Category, RegExp]> = [
   ['Клавиатуры и мыши', /клавиатур|мышк|мыш[ьи]|keyboard|mouse/i],
   ['Мониторы', /монитор|диспле[йя]|экран для/i],
@@ -54,6 +58,17 @@ function productText(product: Product) {
     product.description,
     ...Object.values(product.specifications),
   ].join(' '))
+}
+
+function defaultPrice(product: Product) {
+  const optionGroups = [
+    product.configurations.memory,
+    product.configurations.colors,
+    product.configurations.ssd,
+    product.configurations.ram,
+    product.configurations.size,
+  ]
+  return product.price + optionGroups.reduce((sum, options) => sum + (options?.[0]?.price || 0), 0)
 }
 
 function matchesIntent(query: string, product: Product) {
@@ -140,5 +155,37 @@ export function recommendProducts(query: string, products: Product[], limit = 3)
   return {
     message: `Подобрал ${matches.length} ${matches.length === 1 ? 'вариант' : 'варианта'}${criteria.length ? `: ${criteria.join(', ')}` : ' по вашему запросу'}.`,
     products: matches,
+  }
+}
+
+export function recommendBundle(query: string, products: Product[]): ProductBundleRecommendation {
+  const budget = getBudgetLimit(normalize(query))
+  if (!budget) {
+    return { message: 'Укажите бюджет, например: «Собрать комплект до 100 000 ₽».', products: [], totalPrice: null }
+  }
+  const primaryCategories: Category[] = ['Смартфоны', 'Ноутбуки', 'Планшеты']
+  const devices = products.filter((product) => product.available && primaryCategories.includes(product.category))
+  const accessories = products.filter((product) => product.available && product.category === 'Аксессуары')
+  const bundles = devices.flatMap((device) => accessories.map((accessory) => ({
+    device,
+    accessory,
+    total: defaultPrice(device) + defaultPrice(accessory),
+  }))).filter((bundle) => bundle.total <= budget)
+    .sort((left, right) =>
+      right.device.rating + right.accessory.rating - left.device.rating - left.accessory.rating ||
+      right.total - left.total
+    )
+  const best = bundles[0]
+  if (!best) {
+    return {
+      message: `Не нашёл комплект из основного устройства и аксессуара в наличии до ${budget.toLocaleString('ru-RU')} ₽. Попробуйте увеличить бюджет.`,
+      products: [],
+      totalPrice: null,
+    }
+  }
+  return {
+    message: `Подобрал комплект из основного устройства и аксессуара: ${best.total.toLocaleString('ru-RU')} ₽ из бюджета ${budget.toLocaleString('ru-RU')} ₽.`,
+    products: [best.device, best.accessory],
+    totalPrice: best.total,
   }
 }

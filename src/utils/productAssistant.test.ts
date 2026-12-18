@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { products } from '../data/products'
-import { recommendProducts } from './productAssistant'
+import { recommendBundle, recommendProducts } from './productAssistant'
 
 describe('product assistant recommendations', () => {
   it('includes 30 additional products with unique identifiers', () => {
@@ -54,5 +54,14 @@ describe('product assistant recommendations', () => {
     expect(result.products).toEqual([])
     expect(result.message).toContain('увеличить бюджет')
     expect(recommendProducts('кофемашина', products).products).toEqual([])
+  })
+
+  it('builds a bundle from an available device and accessory within budget', () => {
+    const result = recommendBundle('Собрать комплект до 100 000 ₽', products)
+
+    expect(result.products).toHaveLength(2)
+    expect(result.products[0].available && result.products[1].available).toBe(true)
+    expect(result.products.some((product) => product.category === 'Аксессуары')).toBe(true)
+    expect(result.totalPrice).toBeLessThanOrEqual(100000)
   })
 })

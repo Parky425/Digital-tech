@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { GitCompareArrows, Heart, ShoppingCart, Star, ShieldCheck, Box } from 'lucide-react'
+import { BellRing, GitCompareArrows, Heart, ShoppingCart, Star, ShieldCheck, Box } from 'lucide-react'
 import { useStore, configurationPrice, getDefaultConfiguration } from '../context/StoreContext'
 import type { SelectedConfiguration } from '../types'
 import { ProductCard } from '../components/ProductCard'
@@ -8,7 +8,7 @@ import { categoryPlaceholder } from '../utils/productImage'
 
 export default function ProductPage() {
   const { id } = useParams()
-  const { products, addToCart, addToCompare, favorites, toggleFavorite, reviews, addReview, markViewed, recentIds } = useStore()
+  const { products, addToCart, addToCompare, favorites, toggleFavorite, reviews, addReview, markViewed, recentIds, restockSubscriptions, subscribeToRestock, unsubscribeFromRestock } = useStore()
   const product = products.find((item) => item.id === Number(id))
   const [config, setConfig] = useState<SelectedConfiguration>(() => product ? getDefaultConfiguration(product) : {})
   const [reviewText, setReviewText] = useState('')
@@ -25,6 +25,7 @@ export default function ProductPage() {
   const update = (key: keyof SelectedConfiguration, value: string) => setConfig((current) => ({ ...current, [key]: value }))
   const sku = `DT-${product.id}-${Object.values(config).filter(Boolean).join('-').replace(/\s+/g, '')}`
   const discount = product.oldPrice ? Math.round((1 - product.price / product.oldPrice) * 100) : 0
+  const isSubscribed = restockSubscriptions.includes(product.id)
   const customReviews = reviews[product.id] || []
   const similar = products.filter((item) => item.category === product.category && item.id !== product.id).slice(0, 4)
   const accessoryCategory = product.category === 'Смартфоны' ? 'Наушники' : product.category === 'Ноутбуки' ? 'Наушники' : 'Смарт-часы'
@@ -77,6 +78,7 @@ export default function ProductPage() {
           <div className="detail-price"><strong>{price.toLocaleString('ru-RU')} ₽</strong>{product.oldPrice && <del>{product.oldPrice.toLocaleString('ru-RU')} ₽</del>}</div>
           <div className="summary-config"><span>Конфигурация</span><b>{Object.values(config).filter(Boolean).join(' · ')}</b><small>Артикул: {sku}</small></div>
           <button className="button primary buy-button" onClick={() => addToCart(product, config, price)} disabled={!product.available}><ShoppingCart size={19} />{product.available ? 'Добавить в корзину' : 'Нет в наличии'}</button>
+          {!product.available && <button className={isSubscribed ? 'button secondary buy-button restock-detail subscribed' : 'button secondary buy-button restock-detail'} onClick={() => isSubscribed ? unsubscribeFromRestock(product.id) : subscribeToRestock(product.id)}><BellRing size={18} />{isSubscribed ? 'Отменить подписку' : 'Сообщить о поступлении'}</button>}
           <button className="button secondary buy-button" onClick={() => addToCompare(product.id)}><GitCompareArrows size={19} />К сравнению</button>
           <button className={favorites.includes(product.id) ? 'button secondary buy-button favorite-active' : 'button secondary buy-button'} onClick={() => toggleFavorite(product.id)}><Heart size={19} fill={favorites.includes(product.id) ? 'currentColor' : 'none'} />{favorites.includes(product.id) ? 'В избранном' : 'В избранное'}</button>
           <div className="buy-benefits"><span><ShieldCheck size={18} /> Официальная гарантия</span><span><Box size={18} /> Быстрая доставка</span></div>

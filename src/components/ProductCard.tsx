@@ -1,12 +1,13 @@
-import { GitCompareArrows, Heart, ShoppingCart, Star } from 'lucide-react'
+import { BellRing, GitCompareArrows, Heart, ShoppingCart, Star } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useStore, getDefaultConfiguration, configurationPrice } from '../context/StoreContext'
 import type { Product } from '../types'
 import { categoryPlaceholder } from '../utils/productImage'
 
 export function ProductCard({ product }: { product: Product }) {
-  const { addToCart, addToCompare, favorites, toggleFavorite } = useStore()
+  const { addToCart, addToCompare, favorites, toggleFavorite, restockSubscriptions, subscribeToRestock, unsubscribeFromRestock } = useStore()
   const isFavorite = favorites.includes(product.id)
+  const isSubscribed = restockSubscriptions.includes(product.id)
   const discount = product.oldPrice ? Math.round((1 - product.price / product.oldPrice) * 100) : 0
   const imageFallback = (event: React.SyntheticEvent<HTMLImageElement>) => {
     event.currentTarget.onerror = null
@@ -52,6 +53,9 @@ export function ProductCard({ product }: { product: Product }) {
             <ShoppingCart size={19} />
           </button>
         </div>
+        {!product.available && <button className={isSubscribed ? 'restock-button subscribed' : 'restock-button'} type="button" onClick={() => isSubscribed ? unsubscribeFromRestock(product.id) : subscribeToRestock(product.id)}>
+          <BellRing size={15} />{isSubscribed ? 'Отменить подписку' : 'Сообщить о поступлении'}
+        </button>}
       </div>
     </article>
   )

@@ -1,21 +1,13 @@
 import { Link } from 'react-router-dom'
-import { Minus, Plus, Trash2, ShoppingBag, Tag } from 'lucide-react'
-import { useState } from 'react'
+import { Minus, Plus, Trash2, ShoppingBag } from 'lucide-react'
 import { useStore } from '../context/StoreContext'
 import { categoryPlaceholder } from '../utils/productImage'
 import { MAX_CART_QUANTITY } from '../context/StoreContext'
+import { PromoCodeForm } from '../components/PromoCodeForm'
 
 export default function CartPage() {
   const { cart, products, removeFromCart, updateQuantity, clearCart, promoCode, applyPromoCode, removePromoCode, subtotal, discount, total } = useStore()
-  const [code, setCode] = useState('')
-  const [promoError, setPromoError] = useState('')
   const totalQuantity = cart.reduce((sum, item) => sum + item.quantity, 0)
-
-  const submitPromo = (event: React.FormEvent) => {
-    event.preventDefault()
-    const result = applyPromoCode(code)
-    setPromoError(result.ok ? '' : result.message)
-  }
 
   if (!cart.length) return <div className="container empty-state"><ShoppingBag size={46} /><h1>В корзине пока пусто</h1><p>Добавьте технику из каталога, чтобы оформить заказ.</p><Link className="button primary" to="/catalog">Перейти в каталог</Link></div>
 
@@ -40,14 +32,7 @@ export default function CartPage() {
         <aside className="cart-summary">
           <h2>Ваш заказ</h2>
           <div className="summary-lines"><p><span>Сумма товаров</span><b>{subtotal.toLocaleString('ru-RU')} ₽</b></p>{discount > 0 && <p className="discount-row"><span>Скидка{promoCode && ` (${promoCode})`}</span><b>−{discount.toLocaleString('ru-RU')} ₽</b></p>}<p className="total-row"><span>Итого</span><b>{total.toLocaleString('ru-RU')} ₽</b></p></div>
-          <form className="promo-form" onSubmit={submitPromo}><label><Tag size={16} />Промокод</label><div><input value={code} onChange={(event) => setCode(event.target.value)} placeholder="Введите код" /><button className="button secondary" type="submit">Применить</button></div>{promoError && <small className="form-error">{promoError}</small>}</form>
-          <div className="promo-list" aria-label="Доступные промокоды">
-            <span>Доступные коды:</span>
-            {['TECH10', 'SAVE1500', 'HIT5', 'FIRST15', 'BONUS2000'].map((promo) => (
-              <button type="button" key={promo} onClick={() => setCode(promo)}>{promo}</button>
-            ))}
-          </div>
-          {promoCode && <button className="remove-promo" onClick={() => removePromoCode()}>Удалить промокод {promoCode}</button>}
+          <PromoCodeForm promoCode={promoCode} applyPromoCode={applyPromoCode} removePromoCode={removePromoCode} />
           <Link className="button primary checkout-button" to="/orders">Перейти к оформлению</Link>
         </aside>
       </div>

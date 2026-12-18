@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { SlidersHorizontal, X } from 'lucide-react'
+import { ShoppingCart, SlidersHorizontal, X } from 'lucide-react'
 import { ProductCard } from '../components/ProductCard'
 import { useStore } from '../context/StoreContext'
 import { DEFAULT_MAX_PRICE, isCatalogSort, readCatalogFilters, writeCatalogFilters, type CatalogFilters } from '../utils/catalogFilters'
 
 export default function CatalogPage() {
-  const { products, favorites } = useStore()
+  const { products, favorites, addAvailableFavoritesToCart } = useStore()
   const [params, setParams] = useSearchParams()
   const filters = readCatalogFilters(params)
   const { search, category, brand, promo, hit, maxPrice, sort, favoritesOnly } = filters
@@ -19,6 +19,7 @@ export default function CatalogPage() {
 
   const brands = [...new Set(products.map((product) => product.brand))]
   const categories = [...new Set(products.map((product) => product.category))]
+  const availableFavoriteCount = favorites.filter((id) => products.some((product) => product.id === id && product.available)).length
 
   const filtered = useMemo(() => {
     const result = products.filter((product) =>
@@ -41,7 +42,13 @@ export default function CatalogPage() {
 
   return (
     <div className="container catalog-page">
-      <div className="page-heading"><div><span>Полный ассортимент</span><h1>Каталог товаров</h1></div><button className="button secondary mobile-filter" onClick={() => setFiltersOpen(true)}><SlidersHorizontal size={18} />Фильтры</button></div>
+      <div className="page-heading">
+        <div><span>{favoritesOnly ? 'Сохранённые товары' : 'Полный ассортимент'}</span><h1>{favoritesOnly ? 'Избранное' : 'Каталог товаров'}</h1></div>
+        <div className="catalog-heading-actions">
+          {favoritesOnly && <button className="button primary favorites-add-button" onClick={addAvailableFavoritesToCart} disabled={availableFavoriteCount === 0}><ShoppingCart size={17} />Добавить доступные в корзину</button>}
+          <button className="button secondary mobile-filter" onClick={() => setFiltersOpen(true)}><SlidersHorizontal size={18} />Фильтры</button>
+        </div>
+      </div>
       <div className="catalog-layout">
         <aside className={filtersOpen ? 'filters open' : 'filters'}>
           <div className="filters-head"><strong>Фильтры</strong><button className="icon-button" onClick={() => setFiltersOpen(false)} aria-label="Закрыть"><X size={18} /></button></div>
