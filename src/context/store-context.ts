@@ -1,5 +1,5 @@
 import { createContext } from 'react'
-import type { CartItem, CustomerDetails, Order, PaymentMethod, Product, Review, SelectedConfiguration, Wallet, WalletTransaction } from '../types'
+import type { BonusProgramState, CartItem, CustomerDetails, Order, PaymentMethod, Product, Review, SelectedConfiguration, SiteDecorationId, Wallet, WalletTransaction } from '../types'
 
 export interface StoreValue {
   products: Product[]
@@ -13,6 +13,7 @@ export interface StoreValue {
   recentIds: number[]
   reviews: Record<number, Review[]>
   wallet: Wallet
+  bonusProgram: BonusProgramState
   getBalance: () => number
   getTransactions: () => WalletTransaction[]
   topUp: (amountRub: number) => { ok: boolean; message: string }
@@ -42,6 +43,8 @@ export interface StoreValue {
   clearOrders: () => void
   resetDemoData: () => void
   importDemoData: (value: unknown) => { ok: boolean; message: string }
+  purchaseDecoration: (id: SiteDecorationId) => { ok: boolean; message: string }
+  toggleDecoration: (id: SiteDecorationId) => void
 }
 
 export const StoreContext = createContext<StoreValue | null>(null)

@@ -73,6 +73,38 @@ export interface Order {
   payment: PaymentMethod | 'Банковская карта'
   customer?: CustomerDetails
   refunded?: boolean
+  bonusPoints?: number
+}
+
+export type SiteDecorationId =
+  | 'snowfall'
+  | 'garland'
+  | 'gold-accents'
+  | 'neon-cards'
+  | 'logo-sticker'
+  | 'purchase-confetti'
+
+export interface SiteDecoration {
+  id: SiteDecorationId
+  name: string
+  description: string
+  icon: string
+  price: number
+}
+
+export interface BonusTransaction {
+  id: string
+  date: string
+  type: 'Начисление' | 'Списание'
+  points: number
+  description: string
+}
+
+export interface BonusProgramState {
+  points: number
+  transactions: BonusTransaction[]
+  purchasedDecor: SiteDecorationId[]
+  enabledDecor: SiteDecorationId[]
 }
 
 export interface Review {

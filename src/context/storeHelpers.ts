@@ -1,7 +1,8 @@
 import { products } from '../data/products'
 import { promoCodes } from '../data/promos'
-import type { CartItem, CustomerDetails, Order, Product, Review, SelectedConfiguration, Wallet, WalletTransaction } from '../types'
+import type { BonusProgramState, CartItem, CustomerDetails, Order, Product, Review, SelectedConfiguration, Wallet, WalletTransaction } from '../types'
 import { MAX_WALLET_BALANCE_KOPECKS } from '../utils/wallet'
+import { parseBonusProgram } from '../utils/bonusProgram'
 import { MAX_CART_QUANTITY, emptyWallet } from './storeConstants'
 
 interface SavedStore {
@@ -14,6 +15,7 @@ interface SavedStore {
   recentIds: number[]
   reviews: Record<number, Review[]>
   wallet: Wallet
+  bonusProgram: BonusProgramState
 }
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -148,6 +150,7 @@ function parseOrder(value: unknown): Order | null {
     payment: value.payment as Order['payment'],
     ...(customer ? { customer } : {}),
     ...(typeof value.refunded === 'boolean' ? { refunded: value.refunded } : {}),
+    ...(Number.isSafeInteger(value.bonusPoints) && Number(value.bonusPoints) >= 0 ? { bonusPoints: Number(value.bonusPoints) } : {}),
   }
 }
 
@@ -225,5 +228,6 @@ export function parseSavedStore(value: unknown): SavedStore {
     recentIds: validProductIds(saved.recentIds, 8),
     reviews: parseReviews(saved.reviews),
     wallet: parseWallet(saved.wallet),
+    bonusProgram: parseBonusProgram(saved.bonusProgram),
   }
 }

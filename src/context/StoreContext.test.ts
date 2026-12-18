@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { getDefaultConfiguration, parseSavedStore } from './storeHelpers'
 import { products } from '../data/products'
+import { emptyBonusProgram } from '../utils/bonusProgram'
 
 describe('saved store validation', () => {
+  it('provides an empty bonus state for older saved stores', () => {
+    expect(parseSavedStore({}).bonusProgram).toEqual(emptyBonusProgram())
+  })
+
   it('drops invalid records and caps the restored cart quantity', () => {
     const product = products[0]
     const config = getDefaultConfiguration(product)

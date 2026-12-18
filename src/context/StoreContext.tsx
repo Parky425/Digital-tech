@@ -3,7 +3,8 @@ import { products } from '../data/products'
 import { promoCodes } from '../data/promos'
 import { calculatePromoDiscount, validatePromoCode } from '../utils/promotions'
 import { applyWalletTransaction } from '../utils/wallet'
-import type { CartItem, CustomerDetails, Order, PaymentMethod, Product, Review, SelectedConfiguration, Wallet, WalletTransactionType } from '../types'
+import { awardCashback, emptyBonusProgram, ORDER_SUCCESS_EVENT, purchaseDecoration as buyDecoration, toggleDecoration as changeDecoration } from '../utils/bonusProgram'
+import type { BonusProgramState, CartItem, CustomerDetails, Order, PaymentMethod, Product, Review, SelectedConfiguration, SiteDecorationId, Wallet, WalletTransactionType } from '../types'
 import { StoreContext } from './store-context'
 import { emptyWallet, MAX_CART_QUANTITY, MAX_TOP_UP_KOPECKS, MAX_WALLET_BALANCE_KOPECKS, MIN_TOP_UP_KOPECKS } from './storeConstants'
 import { configurationKey, configurationPrice, getDefaultConfiguration, isRecord, parseSavedStore } from './storeHelpers'
@@ -32,7 +33,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [recentIds, setRecentIds] = useState<number[]>(saved.recentIds)
   const [reviews, setReviews] = useState<Record<number, Review[]>>(saved.reviews)
   const [wallet, setWallet] = useState<Wallet>(saved.wallet)
+  const [bonusProgram, setBonusProgram] = useState<BonusProgramState>(saved.bonusProgram)
   const walletRef = useRef(wallet)
+  const bonusProgramRef = useRef(bonusProgram)
   const checkoutLockRef = useRef(false)
   const refundingOrderIdsRef = useRef(new Set<string>())
   const storageWriteErrorNotifiedRef = useRef(false)
@@ -40,7 +43,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ cart, compare, promoCode, orders, favorites, restockSubscriptions, recentIds, reviews, wallet }))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ cart, compare, promoCode, orders, favorites, restockSubscriptions, recentIds, reviews, wallet, bonusProgram }))
       storageWriteErrorNotifiedRef.current = false
     } catch (error) {
       console.error('Не удалось сохранить данные магазина в localStorage', error)
@@ -50,7 +53,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
     }
     if (!cart.length) checkoutLockRef.current = false
-  }, [cart, compare, promoCode, orders, favorites, restockSubscriptions, recentIds, reviews, wallet])
+  }, [cart, compare, promoCode, orders, favorites, restockSubscriptions, recentIds, reviews, wallet, bonusProgram])
 
   const notify = (message: string) => {
     setToast(message)
@@ -253,6 +256,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     notify('Подписка отменена')
   }
 
+  const purchaseDecoration = (id: SiteDecorationId) => {
+    const result = buyDecoration(
+      bonusProgramRef.current,
+      id,
+      `BONUS-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      new Date().toISOString(),
+    )
+    if (result.program !== bonusProgramRef.current) {
+      bonusProgramRef.current = result.program
+      setBonusProgram(result.program)
+    }
+    notify(result.message)
+    return { ok: result.ok, message: result.message }
+  }
+
+  const toggleDecoration = (id: SiteDecorationId) => {
+    const nextProgram = changeDecoration(bonusProgramRef.current, id)
+    if (nextProgram === bonusProgramRef.current) return
+    bonusProgramRef.current = nextProgram
+    setBonusProgram(nextProgram)
+  }
+
   const markViewed = useCallback((id: number) => {
     setRecentIds((current) => [id, ...current.filter((item) => item !== id)].slice(0, 8))
   }, [])
@@ -321,6 +346,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setReviews({})
     walletRef.current = { ...emptyWallet, transactions: [] }
     setWallet(walletRef.current)
+    bonusProgramRef.current = emptyBonusProgram()
+    setBonusProgram(bonusProgramRef.current)
     checkoutLockRef.current = false
     refundingOrderIdsRef.current.clear()
     notify('Демо-данные сброшены')
@@ -369,6 +396,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return null
       }
     }
+    const awarded = awardCashback(bonusProgramRef.current, total, orderId, now.toISOString())
+    bonusProgramRef.current = awarded.program
+    setBonusProgram(awarded.program)
     const order: Order = {
       id: orderId,
       date: now.toISOString(),
@@ -381,15 +411,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       delivery: data.delivery,
       payment: data.payment,
       customer: data.customer,
+      bonusPoints: awarded.points,
     }
     setOrders((current) => [order, ...current])
     setCart([])
     setPromoCode(null)
+    notify(`Заказ оформлен. Начислено ${awarded.points} бонусных баллов`)
+    window.dispatchEvent(new Event(ORDER_SUCCESS_EVENT))
     return order
   }
 
   return (
-    <StoreContext.Provider value={{ products, cart, compare, promoCode, orders, toast, favorites, restockSubscriptions, recentIds, reviews, wallet, getBalance, getTransactions, topUp, payWithWallet, refundOrder, addToCart, removeFromCart, updateQuantity, clearCart, addToCompare, removeFromCompare, clearCompare, applyPromoCode, removePromoCode, discount, subtotal, total, createOrder, notify, toggleFavorite, addAvailableFavoritesToCart, subscribeToRestock, unsubscribeFromRestock, markViewed, addReview, repeatOrder, clearOrders, resetDemoData, importDemoData }}>
+    <StoreContext.Provider value={{ products, cart, compare, promoCode, orders, toast, favorites, restockSubscriptions, recentIds, reviews, wallet, bonusProgram, getBalance, getTransactions, topUp, payWithWallet, refundOrder, addToCart, removeFromCart, updateQuantity, clearCart, addToCompare, removeFromCompare, clearCompare, applyPromoCode, removePromoCode, discount, subtotal, total, createOrder, notify, toggleFavorite, addAvailableFavoritesToCart, subscribeToRestock, unsubscribeFromRestock, markViewed, addReview, repeatOrder, clearOrders, resetDemoData, importDemoData, purchaseDecoration, toggleDecoration }}>
       {children}
     </StoreContext.Provider>
   )

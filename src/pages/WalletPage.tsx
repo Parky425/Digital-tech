@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, Wallet as WalletIcon, Plus, Clock3, Download, Upload, RotateCcw } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Wallet as WalletIcon, Plus, Clock3, Download, Upload, RotateCcw, Coins, Gift } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useRef, useState } from 'react'
 import { useStore } from '../context/useStore'
@@ -10,7 +10,7 @@ const filters: Array<'Все операции' | WalletTransactionType> = ['Вс
 const quickAmounts = [1000, 5000, 10000, 25000, 50000, 100000]
 
 export default function WalletPage() {
-  const { wallet, orders, topUp, getTransactions, resetDemoData, importDemoData } = useStore()
+  const { wallet, bonusProgram, orders, topUp, getTransactions, resetDemoData, importDemoData } = useStore()
   const importInput = useRef<HTMLInputElement>(null)
   const [amount, setAmount] = useState('')
   const [error, setError] = useState('')
@@ -139,6 +139,22 @@ export default function WalletPage() {
         </section>
       </div>
 
+      <section className="bonus-overview">
+        <div><span><Gift size={18} />Кэшбэк 12% с каждой покупки</span><strong>{bonusProgram.points.toLocaleString('ru-RU')} <small>баллов</small></strong></div>
+        <Link className="button secondary" to="/decor">Открыть магазин декора</Link>
+      </section>
+      <section className="bonus-history">
+        <div className="section-heading"><div><span>Бонусная программа</span><h2>История баллов</h2></div></div>
+        {!bonusProgram.transactions.length
+          ? <div className="wallet-empty"><div><Coins size={28} /></div><h3>Баллов пока нет</h3><p>Бонусы начисляются после оформления заказа.</p></div>
+          : <div className="bonus-transactions">{bonusProgram.transactions.slice(0, 8).map((transaction) => (
+            <article className="bonus-transaction" key={transaction.id}>
+              <div><strong>{transaction.description}</strong><small>{new Date(transaction.date).toLocaleString('ru-RU', { dateStyle: 'medium', timeStyle: 'short' })}</small></div>
+              <b className={transaction.type === 'Начисление' ? 'bonus-credit' : 'bonus-debit'}>{transaction.type === 'Начисление' ? '+' : '−'}{transaction.points.toLocaleString('ru-RU')}</b>
+            </article>
+          ))}</div>}
+      </section>
+
       <section className="wallet-history">
         <div className="section-heading"><div><span>Движение средств</span><h2>История операций</h2></div><div className="wallet-history-controls">
           <select value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)} aria-label="Фильтр операций">{filters.map((item) => <option key={item}>{item}</option>)}</select>
@@ -159,7 +175,7 @@ export default function WalletPage() {
 
       <section className="demo-tools">
         <div className="section-heading"><div><span>Инструменты разработчика</span><h2>Данные демо-магазина</h2></div></div>
-        <p>Экспортируйте или восстановите историю заказов и баланс кошелька. Импорт заменит только эти данные; сброс удалит всё состояние магазина в этом браузере.</p>
+        <p>Экспортируйте или восстановите историю заказов и баланс кошелька. Импорт заменит только эти данные; сброс удалит корзину, историю, баллы, декор и остальные данные магазина в этом браузере.</p>
         <div className="demo-tool-actions">
           <button className="button secondary" type="button" onClick={exportDemoData}><Download size={17} />Экспортировать JSON</button>
           <button className="button secondary" type="button" onClick={() => importInput.current?.click()}><Upload size={17} />Импортировать JSON</button>
