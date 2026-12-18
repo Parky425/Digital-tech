@@ -22,7 +22,7 @@ export default function CatalogPage() {
 
   const filtered = useMemo(() => {
     const result = products.filter((product) =>
-      (!search || `${product.title} ${product.brand}`.toLowerCase().includes(search.toLowerCase())) &&
+      (!search || `${product.title} ${product.brand} ${product.category}`.toLowerCase().includes(search.toLowerCase())) &&
       (!category || product.category === category) &&
       (!brand || product.brand === brand) &&
       (!promo || product.isPromo) &&

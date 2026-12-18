@@ -1,4 +1,12 @@
-export type Category = 'Смартфоны' | 'Ноутбуки' | 'Планшеты' | 'Наушники' | 'Смарт-часы'
+export type Category =
+  | 'Смартфоны'
+  | 'Ноутбуки'
+  | 'Планшеты'
+  | 'Наушники'
+  | 'Смарт-часы'
+  | 'Мониторы'
+  | 'Клавиатуры и мыши'
+  | 'Аксессуары'
 
 export interface ConfigurationOption {
   label: string

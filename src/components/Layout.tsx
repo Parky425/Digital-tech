@@ -3,6 +3,7 @@ import { ShoppingCart, GitCompareArrows, PackageCheck, Search, Menu, X, Heart, W
 import { useEffect, useState } from 'react'
 import { useStore } from '../context/StoreContext'
 import { categoryPlaceholder } from '../utils/productImage'
+import { ProductAssistant } from './ProductAssistant'
 
 export function Layout() {
   const { cart, compare, favorites, toast, products } = useStore()
@@ -12,7 +13,7 @@ export function Layout() {
   const navigate = useNavigate()
   const [suggestionsOpen, setSuggestionsOpen] = useState(false)
   const suggestions = search.trim()
-    ? products.filter((product) => `${product.title} ${product.brand}`.toLowerCase().includes(search.trim().toLowerCase())).slice(0, 5)
+    ? products.filter((product) => `${product.title} ${product.brand} ${product.category}`.toLowerCase().includes(search.trim().toLowerCase())).slice(0, 5)
     : []
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0)
 
@@ -68,6 +69,7 @@ export function Layout() {
         </div>
       </footer>
       {toast && <div className="toast">{toast}</div>}
+      <ProductAssistant />
     </div>
   )
 }

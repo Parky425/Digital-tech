@@ -1,4 +1,4 @@
-import { ArrowRight, Headphones, Laptop, ShieldCheck, Smartphone, Tablet, Watch, Truck, CreditCard, BadgeCheck } from 'lucide-react'
+import { ArrowRight, Cable, Headphones, Keyboard, Laptop, Monitor, ShieldCheck, Smartphone, Tablet, Watch, Truck, CreditCard, BadgeCheck } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ProductCard } from '../components/ProductCard'
 import { useStore } from '../context/StoreContext'
@@ -9,6 +9,9 @@ const categories = [
   { name: 'Планшеты', icon: Tablet },
   { name: 'Наушники', icon: Headphones },
   { name: 'Смарт-часы', icon: Watch },
+  { name: 'Мониторы', icon: Monitor },
+  { name: 'Клавиатуры и мыши', icon: Keyboard },
+  { name: 'Аксессуары', icon: Cable },
 ] as const
 
 export default function HomePage() {
