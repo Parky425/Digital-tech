@@ -454,8 +454,11 @@
 }
 
 .product-image-wrap {
+  height: auto;
+  aspect-ratio: 4 / 3;
+  padding: 0;
   overflow: hidden;
-  background: linear-gradient(180deg, #f8faff, #f2f5fa);
+  background: #f8fafc;
 }
 
 .product-image-wrap > a {
