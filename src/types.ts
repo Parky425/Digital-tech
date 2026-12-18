@@ -63,6 +63,7 @@ export interface Order {
   promoCode: string | null
   delivery: 'Курьерская доставка' | 'Самовывоз'
   payment: PaymentMethod | 'Банковская карта'
+  customer?: CustomerDetails
   refunded?: boolean
 }
 
@@ -72,6 +73,13 @@ export interface Review {
   rating: number
   text: string
   date: string
+}
+
+export interface CustomerDetails {
+  name: string
+  phone: string
+  email: string
+  address?: string
 }
 
 export type PaymentMethod =

@@ -76,7 +76,7 @@ export default function ProductPage() {
           {discount > 0 && <span className="discount-label">Скидка {discount}%</span>}
           <div className="detail-price"><strong>{price.toLocaleString('ru-RU')} ₽</strong>{product.oldPrice && <del>{product.oldPrice.toLocaleString('ru-RU')} ₽</del>}</div>
           <div className="summary-config"><span>Конфигурация</span><b>{Object.values(config).filter(Boolean).join(' · ')}</b><small>Артикул: {sku}</small></div>
-          <button className="button primary buy-button" onClick={() => addToCart(product, config, price)}><ShoppingCart size={19} />Добавить в корзину</button>
+          <button className="button primary buy-button" onClick={() => addToCart(product, config, price)} disabled={!product.available}><ShoppingCart size={19} />{product.available ? 'Добавить в корзину' : 'Нет в наличии'}</button>
           <button className="button secondary buy-button" onClick={() => addToCompare(product.id)}><GitCompareArrows size={19} />К сравнению</button>
           <button className={favorites.includes(product.id) ? 'button secondary buy-button favorite-active' : 'button secondary buy-button'} onClick={() => toggleFavorite(product.id)}><Heart size={19} fill={favorites.includes(product.id) ? 'currentColor' : 'none'} />{favorites.includes(product.id) ? 'В избранном' : 'В избранное'}</button>
           <div className="buy-benefits"><span><ShieldCheck size={18} /> Официальная гарантия</span><span><Box size={18} /> Быстрая доставка</span></div>

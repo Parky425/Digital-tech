@@ -32,7 +32,16 @@ export default function OrdersPage() {
       return
     }
     setWalletError('')
-    const order = createOrder({ delivery, payment })
+    const order = createOrder({
+      delivery,
+      payment,
+      customer: {
+        name: values.name.trim(),
+        phone: values.phone.trim(),
+        email: values.email.trim(),
+        ...(delivery === 'Курьерская доставка' ? { address: values.address.trim() } : {}),
+      },
+    })
     if (order) setConfirmation(order.id)
   }
 
@@ -85,6 +94,7 @@ export default function OrdersPage() {
               })}
             </div>
             <p className="order-date">{new Date(order.date).toLocaleDateString('ru-RU', { day:'numeric', month:'long', year:'numeric' })} · {order.delivery} · {order.payment}</p>
+            {order.customer && <p className="order-date">Получатель: {order.customer.name} · {order.customer.phone} · {order.customer.email}{order.customer.address ? ` · ${order.customer.address}` : ''}</p>}
             <div className="order-items">{order.items.map((item) => { const product = products.find((entry) => entry.id === item.productId)!; return <div className="order-item" key={item.key}><img src={product.image} alt={product.title} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = categoryPlaceholder(product.category) }} /><div><strong>{product.title}</strong><span>{Object.values(item.configuration).filter(Boolean).join(' · ')}</span><small>{item.quantity} шт. × {item.unitPrice.toLocaleString('ru-RU')} ₽</small></div></div> })}</div>
             <footer><span>Промокод: <b>{order.promoCode || 'не применён'}</b></span><div className="order-actions"><button className="button secondary repeat-button" onClick={() => repeatOrder(order)}><RotateCcw size={15} />Повторить заказ</button>{!order.refunded && order.status !== 'Возвращён' && <button className="button secondary refund-button" onClick={() => { const result = refundOrder(order.id); if (!result.ok) notify(result.message) }}><WalletIcon size={15} />Вернуть средства</button>}</div><div><small>Скидка {order.discount.toLocaleString('ru-RU')} ₽</small><strong>{order.total.toLocaleString('ru-RU')} ₽</strong></div></footer>
           </article>)}</div>}

@@ -45,7 +45,7 @@ export function ProductCard({ product }: { product: Product }) {
             <strong>{configurationPrice(product, getDefaultConfiguration(product)).toLocaleString('ru-RU')} ₽</strong>
             {product.oldPrice && <del>{product.oldPrice.toLocaleString('ru-RU')} ₽</del>}
           </div>
-          <button className="cart-button" onClick={() => addToCart(product, getDefaultConfiguration(product), configurationPrice(product, getDefaultConfiguration(product)))} aria-label={`Добавить ${product.title} в корзину`}>
+          <button className="cart-button" onClick={() => addToCart(product, getDefaultConfiguration(product), configurationPrice(product, getDefaultConfiguration(product)))} aria-label={product.available ? `Добавить ${product.title} в корзину` : `${product.title} сейчас недоступен`} disabled={!product.available}>
             <ShoppingCart size={19} />
           </button>
         </div>

@@ -15,6 +15,13 @@ npm run dev
 npm run build
 ```
 
+Проверки:
+
+```bash
+npm run lint
+npm test
+```
+
 ## Рабочие промокоды
 
 - `TECH10` — скидка 10%.
